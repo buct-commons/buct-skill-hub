@@ -128,7 +128,8 @@ h2 { margin: .35em 0 .2em; font-size: 1.52rem; line-height: 1.3; font-weight: 74
 .category-tabs { border: 1px solid #fffc; background-color: #dbe1e690; }
 .skill-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .skill-article { min-width: 0; }
-.skill-card { display: flex; flex-direction: column; height: 100%; min-height: 190px; padding: 21px 23px 17px; }
+.skill-card { display: flex; flex-direction: column; height: 100%; min-height: 190px; padding: 21px 23px 17px; transition: transform .18s cubic-bezier(.22,.8,.28,1); }
+.skill-card:has(.card-link:active) { transform: scale(.985); }
 .skill-card:focus-within { outline: 2px solid #506b88; outline-offset: 3px; }
 .card-top, .card-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .skill-icon { display: grid; flex: 0 0 auto; width: 44px; height: 44px; place-items: center; border: 1px solid #fffe; border-radius: 15px; background-color: #f3f5f6; color: var(--accent); box-shadow: inset 0 1px 0 #fff, 0 2px 5px #28354212; }
@@ -242,7 +243,48 @@ h2 { margin: .35em 0 .2em; font-size: 1.52rem; line-height: 1.3; font-weight: 74
   .category-tabs { gap: 0; }
   .category-tabs [role="radio"] { padding-inline: 8px; }
 }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }
+[data-skill-transition] { view-transition-name: skill-open; }
+
+::view-transition-group(skill-open) {
+  animation-duration: 480ms;
+  animation-timing-function: cubic-bezier(.32, .72, 0, 1);
+}
+::view-transition-old(skill-open),
+::view-transition-new(skill-open) {
+  animation-duration: 480ms;
+  animation-timing-function: cubic-bezier(.32, .72, 0, 1);
+}
+
+@keyframes detail-content-in {
+  from { opacity: 0; transform: translate3d(0, 12px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+main[data-detail-enter] .back-link {
+  animation: detail-content-in 420ms cubic-bezier(.22, .8, .28, 1) both;
+}
+main[data-detail-enter] :is(.install-section, .detail-main, .detail-side) {
+  animation: detail-content-in 520ms cubic-bezier(.22, .8, .28, 1) both;
+}
+main[data-detail-enter] .install-section { animation-delay: 70ms; }
+main[data-detail-enter] .detail-main { animation-delay: 120ms; }
+main[data-detail-enter] .detail-side { animation-delay: 160ms; }
+
+main[data-page-enter] .info-page {
+  animation: detail-content-in 460ms cubic-bezier(.22, .8, .28, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; }
+  [data-skill-transition] { view-transition-name: none; }
+  ::view-transition-group(skill-open),
+  ::view-transition-old(skill-open),
+  ::view-transition-new(skill-open) { animation: none !important; }
+  main[data-detail-enter] *,
+  main[data-page-enter] * { animation: none !important; }
+  .skill-card { transition: none; }
+  .skill-card:has(.card-link:active) { transform: none; }
+}
 @media (prefers-reduced-transparency: reduce) {
   body::before { display: none; }
   .glass-surface { background-color: var(--glass-solid, #f6f7f8); }

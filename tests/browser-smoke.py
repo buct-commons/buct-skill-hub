@@ -55,6 +55,21 @@ const testStage = async () => {
     if (stage <= 3) await waitFor(() => query('main astro-island:not([ssr])'));
     if (stage === 0) {
       initialHeader = query('header');
+      const transitionLog = [];
+      const recordTransition = (phase) => {
+        const markedCard = query('.skill-card[data-skill-transition]');
+        const markedDetail = query('.detail-heading[data-skill-transition]');
+        transitionLog.push({
+          phase,
+          card: Boolean(markedCard),
+          detail: Boolean(markedDetail),
+          cardName: markedCard ? win.getComputedStyle(markedCard).viewTransitionName : '',
+          detailName: markedDetail ? win.getComputedStyle(markedDetail).viewTransitionName : '',
+          path: win.location.pathname
+        });
+      };
+      doc.addEventListener('astro:before-preparation', () => recordTransition('before-preparation'));
+      doc.addEventListener('astro:after-swap', () => recordTransition('after-swap'));
       assert(cards().length === expected.count && cards().includes('投稿并分享 BUCT Skill') && cards().includes('查找并使用 BUCT Skill') && columns() === 2 && Boolean(query('.search-glass[data-glass-host]')), 'desktop layout and genuine glass search');
       assert(query('.hero-actions a[href="/guide/#agent-discovery"]') && query('.hero-actions a[href="/contribute/"]'), 'home links to Agent discovery and sharing');
       const staticSurfaces = [...doc.querySelectorAll('.glass-surface')];
@@ -118,10 +133,20 @@ const testStage = async () => {
       query('.category-tabs [role=radio]:nth-of-type(4)').click();
       await waitFor(() => cards().length === 1 && query('.category-tabs [role=radio]:nth-of-type(4)').getAttribute('aria-checked') === 'true', 'intro category');
       await navigate(() => clickPath('/skills/find-buct-skill/'), '/skills/find-buct-skill/');
-      await navigate(() => win.history.back(), '/');
+      assert(transitionLog.some(entry => entry.phase === 'before-preparation' && entry.card && entry.cardName === 'skill-open' && entry.path === '/'), 'tapping a Skill card marks the tapped card for the shared-element transition');
+      assert(transitionLog.some(entry => entry.phase === 'after-swap' && entry.detail && entry.detailName === 'skill-open' && entry.path === '/skills/find-buct-skill/'), 'the detail heading joins the shared-element transition');
+      assert(Boolean(query('main[data-detail-enter]')), 'detail content plays the entrance animation after opening a Skill');
+      await navigate(() => query('.back-link').click(), '/');
+      assert(transitionLog.some(entry => entry.phase === 'before-preparation' && entry.detail && entry.detailName === 'skill-open'), 'the back link marks the detail heading for the reverse transition');
+      assert(transitionLog.some(entry => entry.phase === 'after-swap' && entry.card && entry.cardName === 'skill-open' && entry.path === '/'), 'the reverse transition marks the originating Skill card');
+      assert(!query('main[data-detail-enter]'), 'the catalog does not replay the detail entrance animation on return');
       await waitFor(() => query('.search-glass input')?.value === '找技能' && cards().length === 1 && query('.category-tabs [role=radio]:nth-of-type(4)').getAttribute('aria-checked') === 'true', 'restored catalog filter');
-      assert(true, 'catalog to detail and browser Back retain the shell, search and category');
-      await navigate(() => win.history.forward(), '/skills/find-buct-skill/');
+      assert(true, 'catalog to detail and back link retain the shell, search and category');
+      await navigate(() => win.history.back(), '/skills/find-buct-skill/');
+      await navigate(() => win.history.back(), '/');
+      assert(transitionLog.some(entry => entry.phase === 'before-preparation' && entry.detail && entry.detailName === 'skill-open'), 'browser Back marks the detail heading for the reverse transition');
+      assert(transitionLog.some(entry => entry.phase === 'after-swap' && entry.card && entry.cardName === 'skill-open' && entry.path === '/'), 'browser Back returns to the originating Skill card');
+      await navigate(() => clickPath('/skills/find-buct-skill/'), '/skills/find-buct-skill/');
       assert(doc.querySelector('.site-nav [aria-current]')?.getAttribute('href') === '/', 'browser Forward retains the shell and correct active navigation');
       stage = 1;
       await testStage();
@@ -237,6 +262,21 @@ const testStage = async () => {
         await navigate(() => clickPath(path), path);
         await testStage();
       } else {
+        const realMatchMedia = win.matchMedia.bind(win);
+        win.matchMedia = (query) => query.includes('prefers-reduced-motion: reduce')
+          ? { matches: true, media: query, onchange: null, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent: () => false }
+          : realMatchMedia(query);
+        let sawReducedTransition = false;
+        const recordReduced = () => { if (query('.skill-card[data-skill-transition]')) sawReducedTransition = true; };
+        doc.addEventListener('astro:before-preparation', recordReduced);
+        await navigate(() => clickPath('/'), '/');
+        await waitFor(() => Boolean(query('.skill-card[data-skill-name="find-buct-skill"] .card-link')), 'catalog for reduced-motion check');
+        const reducedMain = query('main');
+        query('.skill-card[data-skill-name="find-buct-skill"] .card-link').click();
+        await waitFor(() => win.location.pathname === '/skills/find-buct-skill/' && query('main') !== reducedMain, 'reduced-motion detail route');
+        assert(!sawReducedTransition, 'prefers-reduced-motion disables the shared-element transition');
+        doc.removeEventListener('astro:before-preparation', recordReduced);
+        win.matchMedia = realMatchMedia;
         await checkStaticNavigation();
         report({checks, ...window.diagnostics});
       }

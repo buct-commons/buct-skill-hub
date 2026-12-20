@@ -52,7 +52,7 @@ export function Catalog({ skills, preview, base }: { skills: ListItem[]; preview
         <GlassTabs aria-label="Skill 分类" size="sm" options={options} value={selected} onValueChange={(selected) => changeFilters({ query, selected })} highlightClassName="bg-white dark:bg-neutral-700" className="category-tabs" />
       </div>
       {results.length ? <div className="skill-grid">{results.map(({ skill }) => <article className="skill-article" key={skill.name}>
-        <GlassSurface tone="card" className="skill-card">
+        <GlassSurface tone="card" className="skill-card" data-skill-name={skill.name}>
           <div className="card-top"><span className={`skill-icon ${skill.category}`}><Icon name={icons[skill.category]} /></span><span className="pill">{labels[skill.category]}</span></div>
           <h3><a className="card-link" data-astro-prefetch="hover" href={`${base}/skills/${skill.name}/`}>{skill.title}</a></h3><p>{skill.description}</p>
           <div className="card-footer"><span><i aria-hidden="true" /> {preview ? '预览内容' : skill.review ? (skill.review.approval ? '维护者自审' : '社区已审核') : '未审核'} · v{skill.version}</span><span className="card-arrow" aria-hidden="true"><Icon name="arrow" /></span></div>
