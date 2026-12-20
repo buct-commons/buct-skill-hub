@@ -229,5 +229,12 @@
       "by": "markyangkp",
       "note": "项目所有者明确授权将 BUCT 基础 Skill 上架并在检查通过后直接合并。GitHub PR #21 通过可信投稿检查；合并后的内容摘要已核对，没有独立人工批准。仅适用于此版本和摘要。"
     }
+  },
+  {
+    "name": "i-have-adhd",
+    "version": "1.0.0",
+    "contentDigest": "sha256:8c221cb5e87e8639793b6f6ade39ffe7930d5b5b01ce02f4057f22d268e7279d",
+    "reviewedAt": "2026-12-20T13:25:20Z",
+    "pullRequest": "https://github.com/buct-commons/buct-skill-hub/pull/28"
   }
 ]
