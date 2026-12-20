@@ -16,7 +16,8 @@ const finder = catalog.skills.find(({ name }) => name === 'find-buct-skill');
         <ol>
           <li>在 <a href={sitePath('/')}>Skill 广场</a> 搜索，打开详情核对来源、许可和权限。</li>
           <li>选择目标 Agent。要用终端，在目标项目中运行详情页的安装命令；需要 Node.js 和 npm。</li>
-          <li>不用终端，可下载 ZIP，核对 SHA-256 后，按详情页显示的目录解压；保留 <code>SKILL.md</code> 与引用文件的目录结构。</li>
+          <li>不用终端，可下载 ZIP，核对 SHA-256 后，按详情页显示的目录解压。保留 <code>SKILL.md</code>、<code>references/</code> 和 <code>scripts/</code>（如有）的目录结构及脚本执行位，安装时不运行脚本。</li>
+          <li>如果 Skill 需要外部 CLI，先看 <code>SKILL.md</code> 的安装说明；已有兼容版本可直接复用。仅导入 Skill 不会安装 CLI 或要求登录；确需使用时，按作者注明的版本、发行渠道和认证方式操作。</li>
         </ol>
         <p>默认目录是 <code>.agents/skills/</code>，不是所有客户端都读取它。请按客户端文档确认实际加载路径；<a href="https://github.com/buct-commons/buct-skill-hub/blob/main/docs/agent-compatibility.md">查看 CLI 兼容性与实测范围</a>。</p>
       </section>
@@ -24,7 +25,7 @@ const finder = catalog.skills.find(({ name }) => name === 'find-buct-skill');
         <h2 id="agent-discovery-title">请 Agent 查找</h2>
         <p>复制查找提示词，填写你的需求后发给能访问网页的 Agent。提示词指向正式目录，不要求先安装工具。已经选好了 Skill？直接复制详情页的安装提示词。</p>
         {discoveryPrompt && <AgentDiscovery client:visible prompt={discoveryPrompt} />}
-        {finder && <p>经常需要找技能，也可以先打开 <a href={sitePath(`/skills/${finder.name}/#install`)}>查找并使用 BUCT Skill</a>，把查找能力装进项目。</p>}
+        {finder && <p>经常需要找技能，也可以先打开 <a href={sitePath(`/skills/${finder.name}/#install`)}>查找并使用 BUCT Skill（v{finder.version}）</a>，把查找能力装进项目。查找助手从 v1.3.0 起说明如何核验并安装带脚本的包，以及何时安装外部 CLI。</p>}
       </section>
     </article>
   </GlassSurface>

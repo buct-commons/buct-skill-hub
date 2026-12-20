@@ -9,6 +9,7 @@
 - **自己安装**：打开 Skill 详情、选目标 Agent，复制终端命令，或下载 ZIP、核对 SHA-256 后手动解压。
 - **让 Agent 查找和安装**：使用指南提供查找提示词；详情页提供指定版本的安装提示词。也可安装 `find-buct-skill` 作为常用入口。客户端实际加载以实测与客户端文档为准。
 - **分享 Skill**：可安装 `buct-skill-pr` 委托 Agent 投稿，或自行 fork 后开 PR。推送到公开 fork 就会公开内容；审核、合并和分发是不同步骤。
+- **脚本和外部 CLI**：Skill 可携带 `scripts/` 下的源码脚本；CLI 可由作者在 npm、GitHub Releases 等渠道分发，在 `SKILL.md` 中写明安装与验证步骤。Hub 不执行投稿脚本，也不代装外部 CLI。详见 [脚本与 CLI 依赖](docs/skill-readme-standard.md#脚本与-cli-依赖)。
 
 ## 开发与测试
 

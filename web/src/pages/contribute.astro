@@ -4,6 +4,11 @@ import { GlassSurface } from '../components/GlassSurface';
 import { catalog, contributorUrl, project, sitePath } from '../lib/catalog';
 const helper = catalog.skills.find(({ name }) => name === 'buct-skill-pr');
 const helperPath = helper ? sitePath(`/skills/${helper.name}/#install`) : null;
+const [major, minor] = (helper?.version ?? '0.0.0').split('.').map(Number);
+const supportsScripts = major > 1 || (major === 1 && minor >= 1);
+const helperSource = supportsScripts
+  ? (helper?.discovery.type === 'skill-md' ? sitePath(helper.discovery.url) : null)
+  : contributorUrl;
 const upstream = project.repository ? `https://github.com/${project.repository}` : null;
 ---
 <Base title="投稿一个 Skill" active="contribute">
@@ -12,17 +17,21 @@ const upstream = project.repository ? `https://github.com/${project.repository}`
       <p class="eyebrow">CONTRIBUTE</p><h1>分享一个 Skill</h1><p class="lead">分享一个你有权公开的 Skill。提交 PR 不等于已审核或发布。</p>
       <section class="guide-section" aria-labelledby="contribute-agent">
         <h2 id="contribute-agent">让 Agent 帮你投稿</h2>
-        {helperPath ? <ol>
-          <li><a href={helperPath}>查看并安装投稿 Skill</a>{contributorUrl && <>，也可以先检查<a href={contributorUrl}>固定版本源码</a></>}。</li>
+        {helper && helperPath ? <ol>
+          <li><a href={helperPath}>查看并安装投稿 Skill（v{helper.version}）</a>{helperSource && <>，也可以先检查<a href={helperSource}>固定版本源码</a></>}。</li>
           <li>把准备好的单个 Skill 目录交给 Agent，明确要新增还是更新。先确认来源、许可和版本，再核对差异及目标仓库。</li>
           <li>确认公开内容后，由 Agent 推送到你的公开 fork 并开 PR。推送时文件和提交信息就会公开，不是等合并才公开。</li>
         </ol> : <p>当前目录没有可安装的投稿辅助 Skill，请走下面的手动流程。</p>}
+        {helper && (supportsScripts
+          ? <p>投稿助手从 v1.1.0 起支持 <code>scripts/</code>，保留目录结构和执行位，不运行投稿脚本。{catalog.mode === 'preview' && '此处是开发预览，实际投稿以正式上游的校验规则为准。'}</p>
+          : <p>当前投稿助手不支持 <code>scripts/</code>。含脚本的 Skill 请走下方手动流程，或等目录提供 v1.1.0 及以上版本后升级。</p>)}
       </section>
       <section class="guide-section" aria-labelledby="contribute-manual">
         <h2 id="contribute-manual">自己通过 GitHub 投稿</h2>
         <ol>
           <li>{upstream ? <a href={upstream}>打开上游仓库</a> : '打开项目上游仓库'}，从 <code>main</code> fork 并创建独立分支。一次只提交一个 <code>skills/&lt;name&gt;/</code> 目录。</li>
           <li>运行 <code>npm run validate -- --skill /你的/skill/目录</code>。不要提交凭据、个人信息、未授权资料或其他项目文件。</li>
+          <li>辅助脚本放在 <code>scripts/</code>；共享 CLI 可在 npm、GitHub Releases 等渠道单独发布。请在 <code>SKILL.md</code> 写清来源、版本、安装命令和验证方式。</li>
           <li>确认改动后，向上游 <code>main</code> 开 PR，写明用途、来源、许可和版本。维护者审核合并后，再单独安排发布。</li>
         </ol>
         {upstream && <p>还没有成品？到 <a href={`${upstream}/issues`}>GitHub Issues</a> 讨论需求，不要在讨论中上传私人资料。</p>}

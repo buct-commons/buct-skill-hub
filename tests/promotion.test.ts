@@ -50,10 +50,13 @@ test('promotion refuses revoked versions and files missing from the release inve
 });
 
 test('promotion accepts recorded launch self-review and rejects an unapproved binding', () => {
-  const reviews = readReviews('release/reviews.json');
-  const { manifest } = buildRegistry({ input: source, mode: 'release', commit: current, reviews });
-  assert.ok(parseReleaseManifest(Buffer.from(JSON.stringify(manifest))).skills.some((row) => row.review.approval?.kind === 'maintainer-self-review'));
-  const row = manifest.skills.find((entry) => entry.review?.approval)!;
+  const launch = readReviews('release/reviews.json').find((entry) => entry.name === skill.name && entry.version === '1.2.0');
+  assert.ok(launch?.approval);
+  const { manifest } = buildRegistry({ input: source, mode: 'release', commit: current, reviews: [review] });
+  const [row] = manifest.skills;
+  // Exercise the historical review binding on a fixture manifest, not today's Skill checkout.
+  Object.assign(row, { version: launch.version, contentDigest: launch.contentDigest, review: launch });
+  assert.equal(parseReleaseManifest(Buffer.from(JSON.stringify(manifest))).skills[0].review.approval?.kind, 'maintainer-self-review');
   row.version = '99.0.0';
   row.review = { ...row.review!, version: row.version };
   assert.throws(() => parseReleaseManifest(Buffer.from(JSON.stringify(manifest))), /independent PR review is required/u);

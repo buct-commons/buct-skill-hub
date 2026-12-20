@@ -1,6 +1,16 @@
 # Skill README 规范
 
-`skills/<name>/README.md` 是可选的**人类介绍**和**目录搜索材料**。它不会进入 CLI 安装包或 ZIP 产物；Agent 真正读取和安装的内容仍是 `SKILL.md` 与 `references/`。
+`skills/<name>/README.md` 是可选的**人类介绍**和**目录搜索材料**。安装包包含 `SKILL.md`、可选的 `references/` 和 `scripts/`，不含 `README.md`。不要只在 README 写影响安装或运行的说明。
+
+## 脚本与 CLI 依赖
+
+- 随 Skill 分发的辅助脚本放在 `scripts/`。允许 UTF-8 源码，包括无扩展名的包装器；需要直接执行时在 Git 中提交执行位。Hub 保留目录结构和执行位，不自动执行脚本。不提交二进制、隐藏文件、符号链接或凭据。
+- 可在 `compatibility` 简要写出操作系统、所需解释器和 CLI 版本，在 `SKILL.md` 加「安装与依赖」一节。详细说明可放 `references/install.md`，并从 `SKILL.md` 链接。
+- CLI 由作者在公开发行渠道发布，例如 npm 或 GitHub Releases。说明发布者、确切包名或下载地址、已测试版本、安装范围、平台要求、验证方法（可用时提供发布资产校验值）和无需登录的版本检查。避免 `latest`、下载后直接交给 Shell、默认提权或未经授权的全局安装。
+- 智能体先检查现有 CLI。仅请求导入 Skill 时不自动安装外部软件或登录；确需使用时才按授权范围安装依赖，并按作者说明按需登录。认证说明应告诉用户如何复用已有登录态或在自己的浏览器/终端登录，不要求把凭据粘贴给 Agent。
+- 含 `scripts/` 的投稿使用 `buct-skill-pr` v1.1.0 或以上；目录只提供旧版时，通过 GitHub 手动提交 PR。查找助手从 `find-buct-skill` v1.3.0 起提供脚本包核验和外部 CLI 使用说明；也可直接用详情页的安装提示词。
+
+## README 格式
 
 ## 硬性规则
 

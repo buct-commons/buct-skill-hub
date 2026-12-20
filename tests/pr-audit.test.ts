@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test, type TestContext } from 'node:test';
+import { parseSkill } from '../scripts/validate.ts';
 
 const audit = resolve('scripts/check-pr.ts');
 const seed = resolve('skills/find-buct-skill');
@@ -24,7 +25,35 @@ test('contribution audit accepts exactly one vetted Skill from Git objects', (t)
   cpSync(seed, join(repo.cwd, 'skills/find-buct-skill'), { recursive: true });
   const result = repo.run(base, repo.commit());
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /find-buct-skill@1\.2\.0\s+sha256:[0-9a-f]{64}/u);
+  const { name, version, contentDigest } = parseSkill(seed);
+  assert.equal(result.stdout.trim(), `${name}@${version}  ${contentDigest}`);
+});
+
+test('contribution audit preserves the Git script mode without executing the script', (t) => {
+  const repo = repository(t);
+  const base = repo.commit();
+  const location = join(repo.cwd, 'skills/find-buct-skill');
+  cpSync(seed, location, { recursive: true });
+  const scripts = join(location, 'scripts');
+  mkdirSync(scripts);
+  const script = join(scripts, 'check-cli');
+  writeFileSync(script, '#!/bin/sh\ntouch script-executed\nexit 42\n');
+  chmodSync(script, 0o755);
+  const result = repo.run(base, repo.commit());
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, new RegExp(parseSkill(location).contentDigest));
+  assert.equal(existsSync(join(repo.cwd, 'script-executed')), false);
+
+  chmodSync(join(location, 'SKILL.md'), 0o755);
+  const executableDocument = repo.run(base, repo.commit());
+  assert.notEqual(executableDocument.status, 0);
+  assert.match(executableDocument.stderr, /Unsupported submission file or permission/u);
+
+  chmodSync(join(location, 'SKILL.md'), 0o644);
+  symlinkSync('check-cli', join(scripts, 'shortcut'));
+  const link = repo.run(base, repo.commit());
+  assert.notEqual(link.status, 0);
+  assert.match(link.stderr, /Unsupported submission file or permission/u);
 });
 
 test('contribution audit rejects mixed changes and no-version updates', (t) => {
@@ -51,7 +80,10 @@ test('a preview seed can graduate via one version-bumped PR, reviewed against cu
   const main = repo.git('branch', '--show-current');
   repo.git('switch', '-c', 'seed-review');
   const file = join(location, 'SKILL.md');
-  writeFileSync(file, readFileSync(file, 'utf8').replace('version: "1.2.0"', 'version: "1.2.1"'));
+  const { version } = parseSkill(location);
+  const [major, minor, patch] = version.split('.');
+  const nextVersion = `${major}.${minor}.${BigInt(patch) + 1n}`;
+  writeFileSync(file, readFileSync(file, 'utf8').replace(`version: "${version}"`, `version: "${nextVersion}"`));
   const proposal = repo.commit();
   assert.equal(repo.run(initial, proposal).status, 0);
   repo.git('switch', main);
@@ -64,5 +96,5 @@ test('a preview seed can graduate via one version-bumped PR, reviewed against cu
   repo.git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'merge', '--no-gpg-sign', '--no-edit', main);
   const synced = repo.run(advanced, repo.git('rev-parse', 'HEAD'));
   assert.equal(synced.status, 0, synced.stderr);
-  assert.match(synced.stdout, /find-buct-skill@1\.2\.1/u);
+  assert.ok(synced.stdout.startsWith(`find-buct-skill@${nextVersion}  sha256:`));
 });

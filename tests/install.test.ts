@@ -26,6 +26,12 @@ test('ZIP instructions use the selected project path and only an exact verified 
   assert.equal(release.destination, '.claude/skills/find-buct-skill/');
   assert.ok(release.prompt.includes(spec.releaseOrigin + zip));
   assert.match(release.prompt, /SHA-256.*没有越界路径或符号链接/u);
+  assert.match(release.prompt, /scripts\/.*保留目录结构和脚本执行位.*不要在安装时运行脚本/u);
+  assert.match(release.prompt, /只安装 Skill 时，报告缺失的 CLI 即可/u);
+  assert.match(release.prompt, /复用兼容的 CLI/u);
+  assert.match(release.prompt, /按作者注明的发布渠道、固定版本及验证方式操作/u);
+  assert.match(release.prompt, /不要把依赖安装授权视为登录或执行业务写操作的授权/u);
+  assert.match(release.prompt, /在自己的浏览器或终端完成，不索取令牌/u);
   for (const path of ['https://elsewhere.example/archive.zip', `/mirror${zip}`, zip.replace('sha256-d', 'sha256-f')]) {
     const invalid = getInstallMethods(spec, undefined, 'claude-code', path);
     assert.ok(!invalid.prompt.includes(path));
@@ -40,6 +46,8 @@ test('Agent discovery bootstraps from the trusted indexes without installing aut
   assert.match(prompt, /没有匹配就明确说没有/u);
   assert.match(prompt, /不要直接安装/u);
   assert.match(prompt, /等我明确确认/u);
+  assert.match(prompt, /区分单文件和 ZIP.*scripts\/.*执行位，不运行脚本/u);
+  assert.match(prompt, /只导入 Skill 时不要安装外部 CLI 或登录/u);
   assert.equal(getDiscoveryPrompt('http://127.0.0.1:4321'), null);
   assert.equal(getDiscoveryPrompt('https://example.com/subpath'), null);
 });

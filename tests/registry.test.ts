@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, symlinkSync } from 'node:fs';
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, symlinkSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { test, type TestContext } from 'node:test';
@@ -59,6 +59,39 @@ test('a multi-file skill packages as a deterministic archive', (t) => {
     { path: 'SKILL.md', bytes: readFileSync(join(source, name, 'SKILL.md')) },
     { path: 'references/guide.md', bytes: Buffer.from('# Guide\n') },
   ]));
+});
+
+test('scripts are packaged and review-bound, never rendered as reference pages', (t) => {
+  const skill = fixture(t);
+  const input = join(skill, '..');
+  const scriptDir = join(skill, 'scripts', 'helpers');
+  mkdirSync(scriptDir, { recursive: true });
+  const tool = join(scriptDir, 'check-cli');
+  writeFileSync(tool, '#!/bin/sh\nexit 42\n');
+  writeFileSync(join(skill, 'scripts/install.md'), '# Internal implementation note\n');
+  update(skill, (source) => source.replace('\nmetadata:', '\ncompatibility: Requires example-cli 2.3.4\nmetadata:'));
+  const plain = parseSkill(skill);
+  chmodSync(tool, 0o755);
+  const executable = parseSkill(skill);
+  assert.notEqual(plain.contentDigest, executable.contentDigest);
+  assert.equal(executable.compatibility, 'Requires example-cli 2.3.4');
+  const build = buildRegistry({ input, mode: 'preview' });
+  assert.deepEqual(build, buildRegistry({ input, mode: 'preview' }));
+  const [entry] = build.manifest.skills;
+  assert.equal(entry.discovery.type, 'archive');
+  assert.equal(entry.compatibility, executable.compatibility);
+  assert.deepEqual(entry.scripts, ['scripts/helpers/check-cli', 'scripts/install.md']);
+  assert.deepEqual(entry.references, []);
+  const bytes = build.publicFiles.get(entry.downloadZip.url)!;
+  const end = bytes.length - 22;
+  const modes = new Map<string, number>();
+  for (let cursor = bytes.readUInt32LE(end + 16); cursor < end;) {
+    assert.equal(bytes.readUInt32LE(cursor), 0x02014b50);
+    const length = bytes.readUInt16LE(cursor + 28);
+    modes.set(bytes.toString('utf8', cursor + 46, cursor + 46 + length), bytes.readUInt32LE(cursor + 38) >>> 16);
+    cursor += 46 + length;
+  }
+  assert.deepEqual([...modes], [['SKILL.md', 0o100644], ['scripts/helpers/check-cli', 0o100755], ['scripts/install.md', 0o100644]]);
 });
 
 test('README is searchable but never part of the install package', () => {
@@ -128,6 +161,20 @@ test('hidden files, symlinks, excessive size, and non-text inputs are rejected',
   assert.throws(() => parseSkill(skill), /non-text/u);
   update(skill, () => 'x'.repeat(2 * 1024 * 1024 + 1));
   assert.throws(() => parseSkill(skill), /exceeds limit/u);
+});
+
+test('only regular text files in scripts can be executable', (t) => {
+  const skill = fixture(t), scripts = join(skill, 'scripts');
+  mkdirSync(scripts);
+  const script = join(scripts, 'check');
+  symlinkSync('../SKILL.md', script);
+  assert.throws(() => parseSkill(skill), /unsupported file scripts\/check/u);
+  rmSync(script);
+  writeFileSync(script, Buffer.from([0, 1, 2]));
+  assert.throws(() => parseSkill(skill), /non-text/u);
+  rmSync(script);
+  chmodSync(join(skill, 'SKILL.md'), 0o755);
+  assert.throws(() => parseSkill(skill), /executable file SKILL.md/u);
 });
 
 test('Markdown produces readable markup without raw HTML, remote media, or disguised relative navigation', () => {

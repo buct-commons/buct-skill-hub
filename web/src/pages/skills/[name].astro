@@ -18,6 +18,8 @@ const install = { name: skill.name, version: skill.version, discoveryDigest: ski
     <div><span class:list={['skill-icon', 'detail-icon', skill.category]}><Icon name={categoryIcons[skill.category]} /></span><p class="eyebrow">{categoryLabels[skill.category]} <span>/</span> {skill.name}</p><h1>{skill.title}</h1><p class="lead">{skill.description}</p><div class="detail-labels"><span class="pill">v{skill.version}</span><span class="pill">{reviewLabel}</span></div>
       <div class="detail-install-context">
         <p class="permission-summary"><Icon name="shield" /><span><strong>{writesToGitHub ? '可写入 GitHub' : '只读用途'}</strong> {permissionSummary}</span></p>
+        {skill.compatibility && <p class="permission-summary"><Icon name="terminal" /><span><strong>运行要求</strong> {skill.compatibility}。安装说明见 Skill 正文。</span></p>}
+        {skill.scripts.length > 0 && <p class="permission-summary"><Icon name="terminal" /><span><strong>安装包包含脚本</strong> 共 {skill.scripts.length} 个文件。安装不会执行，使用前请核对用途。</span></p>}
         <div class="detail-jumps">{skill.readme && <a href="#skill-introduction">先读使用说明</a>}<a href="#install">前往安装 ↓</a></div>
       </div>
     </div>

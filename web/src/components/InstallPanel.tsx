@@ -47,7 +47,7 @@ export function InstallPanel({ install, markdown, zipUrl }: { install: InstallSp
       </GlassSurface>
       <GlassSurface tone="card" className="install-method install-zip">
         <div className="method-heading"><span className="skill-icon"><Icon name="download" /></span><div><span className="eyebrow">03 · ZIP</span><h3>下载 ZIP 手动安装</h3></div></div>
-        <p>不需要 npm。下载后先核对 SHA-256，把 <code>SKILL.md</code> 和引用文件一起解压到 <code className="install-destination">{destination}</code>。保留目录结构，已有同名 Skill 时不要直接覆盖。</p>
+        <p>不需要 npm。下载后先核对 SHA-256，将包内文件按原目录结构解压到 <code className="install-destination">{destination}</code>。不要直接覆盖同名 Skill，也不要在安装时运行脚本。</p>
         <details className="reference install-zip-digest"><summary>查看 ZIP 的 SHA-256</summary><code>{install.zipDigest}</code></details>
         <div className="method-action"><GlassButton asChild pull={false} icon={<Icon name="download" />} iconPosition="start"><a href={zipUrl} download>{install.preview ? '下载预览 ZIP' : '下载安装包'}</a></GlassButton></div>
       </GlassSurface>

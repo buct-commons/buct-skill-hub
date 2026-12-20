@@ -14,6 +14,17 @@ const semver = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/u;
 export const digest = (bytes: Buffer | string) => `sha256:${createHash('sha256').update(bytes).digest('hex')}`;
 export function check(ok: unknown, message: string): asserts ok { if (!ok) throw new Error(message); }
 
+export const isScriptPath = (path: string) => path.startsWith('scripts/');
+const isResourceDirectory = (name: string) => name === 'references' || name === 'scripts';
+
+export function isSkillFilePath(path: string) {
+  if (path === 'SKILL.md' || path === 'README.md') return true;
+  const [directory, ...segments] = path.split('/');
+  return isResourceDirectory(directory) && segments.length > 0 && segments.length <= limits.depth
+    && segments.every((part) => segmentPattern.test(part))
+    && (isScriptPath(path) || /\.(?:md|txt)$/u.test(segments.at(-1)!));
+}
+
 export type Skill = ReturnType<typeof parseSkill>;
 const scanRules = [
   ['private key marker', /-----BEGIN (?:OPENSSH |RSA |EC |PGP )?PRIVATE KEY(?: BLOCK)?-----/u],
@@ -34,26 +45,27 @@ export function parseSkill(directory: string) {
   const name = basename(resolve(directory));
   check(namePattern.test(name), 'Skill directory name must be lowercase kebab-case (1–64 chars)');
   check(lstatSync(directory).isDirectory(), `${name}: skill root must be a real directory`);
-  const files: { path: string; bytes: Buffer; source: string }[] = [];
+  const files: { path: string; bytes: Buffer; source: string; executable: boolean }[] = [];
   let totalBytes = 0;
   function walk(relative: string, depth: number) {
     check(depth <= limits.depth, `${name}: nesting exceeds limit`);
     for (const file of readdirSync(join(directory, relative)).sort()) {
       const flat = relative ? `${relative}/${file}` : file;
-      check(relative ? segmentPattern.test(file) : file === 'SKILL.md' || file === 'README.md' || file === 'references', `${name}: unsupported path ${flat}`);
+      check(relative ? segmentPattern.test(file) : isSkillFilePath(file) || isResourceDirectory(file), `${name}: unsupported path ${flat}`);
       const path = join(directory, flat);
       const info = lstatSync(path);
       if (info.isDirectory()) {
-        check(flat === 'references' || relative, `${name}: unexpected directory ${flat}`);
+        check(relative || isResourceDirectory(flat), `${name}: unexpected directory ${flat}`);
         walk(flat, depth + 1);
       } else {
-        check(info.isFile() && (flat === 'SKILL.md' || flat === 'README.md' || (relative && /\.(md|txt)$/u.test(file))), `${name}: unsupported file ${flat}`);
-        check((info.mode & 0o111) === 0, `${name}: executable file ${flat}`);
+        check(info.isFile() && isSkillFilePath(flat), `${name}: unsupported file ${flat}`);
+        const executable = (info.mode & 0o111) !== 0;
+        check(!executable || isScriptPath(flat), `${name}: executable file ${flat}`);
         check(info.size <= limits.bytes - totalBytes && files.length < limits.files, `${name}: size or file count exceeds limit`);
         const bytes = readFileSync(path);
         totalBytes += bytes.length;
         check(totalBytes <= limits.bytes, `${name}: size exceeds limit`);
-        files.push({ path: flat, bytes, source: decode(bytes, flat) });
+        files.push({ path: flat, bytes, source: decode(bytes, flat), executable });
       }
     }
   }
@@ -88,7 +100,7 @@ export function parseSkill(directory: string) {
   const description = clean(front.get('description'), 'description', 1024);
   const license = clean(front.get('license'), 'license', 128);
   check(['CC-BY-4.0', 'CC0-1.0', 'MIT'].includes(license), `${name}: license requires a supported SPDX identifier`);
-  if (front.has('compatibility')) clean(front.get('compatibility'), 'compatibility', 500);
+  const compatibility = front.has('compatibility') ? clean(front.get('compatibility'), 'compatibility', 500) : null;
   const metadata = front.get('metadata');
   const keys = ['category', 'permissions', 'maintainer', 'version', 'provenance', 'title', 'aliases', 'example'];
   check(metadata instanceof Map && [...metadata.entries()].every(([key, value]) => typeof key === 'string' && keys.includes(key) && typeof value === 'string'), `${name}: metadata must contain supported string fields`);
@@ -103,8 +115,9 @@ export function parseSkill(directory: string) {
   const example = metadata.has('example') ? clean(metadata.get('example'), 'example', 240) : '';
   const maintainer = clean(metadata.get('maintainer'), 'maintainer', 100);
   const provenance = clean(metadata.get('provenance'), 'provenance', 512);
-  const contentDigest = digest(JSON.stringify(files.map(({ path, bytes }) => [path, digest(bytes)])));
-  return { name, title, description, license, category, permissions, version, aliases, example, maintainer, provenance, contentDigest, body: blocks[2], primary, readme, files };
+  // Keep old review digests intact, but bind an executable bit to every executable script.
+  const contentDigest = digest(JSON.stringify(files.map(({ path, bytes, executable }) => executable ? [path, digest(bytes), '100755'] : [path, digest(bytes)])));
+  return { name, title, description, license, compatibility, category, permissions, version, aliases, example, maintainer, provenance, contentDigest, body: blocks[2], primary, readme, files };
 }
 
 export function readSkills(root: string) {

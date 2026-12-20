@@ -1,10 +1,10 @@
 import { crc32 } from 'node:zlib';
 
-// Stored ZIP, fixed UTC-independent DOS date (1980-01-01), regular 0644 files.
-export function zip(entries: readonly { path: string; bytes: Buffer }[]) {
+// Stored ZIP, fixed DOS date and normalized regular-file permissions.
+export function zip(entries: readonly { path: string; bytes: Buffer; executable?: boolean }[]) {
   const records: Buffer[] = [], directory: Buffer[] = [];
   let offset = 0;
-  for (const { path, bytes } of entries) {
+  for (const { path, bytes, executable } of entries) {
     const name = Buffer.from(path, 'utf8');
     const crc = crc32(bytes);
     const local = Buffer.alloc(30);
@@ -26,7 +26,7 @@ export function zip(entries: readonly { path: string; bytes: Buffer }[]) {
     central.writeUInt32LE(bytes.length, 20);
     central.writeUInt32LE(bytes.length, 24);
     central.writeUInt16LE(name.length, 28);
-    central.writeUInt32LE(0o100644 * 0x10000, 38);
+    central.writeUInt32LE((executable ? 0o100755 : 0o100644) * 0x10000, 38);
     central.writeUInt32LE(offset, 42);
     records.push(local, name, bytes);
     directory.push(central, name);

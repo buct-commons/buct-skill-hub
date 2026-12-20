@@ -2,7 +2,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { check, digest, readSkills } from './validate.ts';
+import { check, digest, isScriptPath, readSkills } from './validate.ts';
 import { renderMarkdown } from './markdown.ts';
 import { zip } from './zip.ts';
 import { readPrevious, type RetainedAsset } from './retained.ts';
@@ -85,7 +85,8 @@ export function buildRegistry({ input, mode, reviews = [], revocations = [], com
       maintainer: row.maintainer, provenance: row.provenance, example: row.example, review: review ?? null,
       contentDigest: row.contentDigest, markdown: row.primary.source, bodyHtml: renderMarkdown(row.body),
       readme: row.readme ? { source: row.readme.source, html: renderMarkdown(row.readme.source) } : null,
-      references: row.files.filter((file) => file.path !== 'SKILL.md' && file.path !== 'README.md').map((file) => ({ path: file.path, html: file.path.endsWith('.md') ? renderMarkdown(file.source) : null, text: file.path.endsWith('.txt') ? file.source : null })),
+      compatibility: row.compatibility, scripts: packageFiles.filter((file) => isScriptPath(file.path)).map((file) => file.path),
+      references: row.files.filter((file) => file.path.startsWith('references/')).map((file) => ({ path: file.path, html: file.path.endsWith('.md') ? renderMarkdown(file.source) : null, text: file.path.endsWith('.txt') ? file.source : null })),
       downloadZip: { url: zipUrl, digest: zipDigest }, discovery: pkg,
     }];
   });

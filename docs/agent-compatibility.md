@@ -54,4 +54,4 @@ npx skills@1.11.0 add 'https://skill.buct.dev' --skill <name> --agent universal 
 npx skills@1.11.0 add 'https://skill.buct.dev' --skill <name> --agent claude-code --project --no-telemetry
 ```
 
-如手动下载 ZIP，请把 `SKILL.md` 和引用文件放到对应 Agent 的**项目级目录**下；不要把 README.md 一起安装。`skills` CLI 支持更多 Agent，若使用未列出的常见 Agent，请先查其官方文档确认目录，再决定是否用 `--agent <id>`。
+如手动下载 ZIP，请把 `SKILL.md`、可选的 `references/` 和 `scripts/` 放到对应 Agent 的**项目级目录**下，保留目录结构，不在解压时运行脚本。`skills` CLI 支持更多 Agent，若使用未列出的常见 Agent，请先查其官方文档确认目录，再决定是否用 `--agent <id>`。

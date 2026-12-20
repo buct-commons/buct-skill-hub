@@ -157,7 +157,7 @@ frame.onload = async () => {
       const permissions = query('.permission-summary'), install = query('.install-section');
       assert(permissions?.textContent.includes('公开 fork') && (permissions.compareDocumentPosition(install) & win.Node.DOCUMENT_POSITION_FOLLOWING), 'GitHub writes are disclosed before installation');
       assert(Boolean(query('.detail-install-context a[href="#skill-introduction"]') && query('#skill-introduction')), 'README is linked before installation');
-      if (expected.mode === 'release') assert(query('.detail-labels').textContent.includes('非独立审核'), 'launch self-review is labeled before installation');
+      if (expected.mode === 'release') assert(query('.detail-labels').textContent.includes(expected.helper.review.approval ? '非独立审核' : '独立 PR 审核'), 'the actual kind of review is labeled before installation');
       stage = 4;
       win.location.href = '/guide/';
     } else {
@@ -180,6 +180,14 @@ frame.onload = async () => {
         }
       } else if (stage === 5) {
         assert(query('a[href="/skills/buct-skill-pr/#install"]') && query('#contribute-manual') && query('a[href$="/buct-skill-hub"]'), 'submission page provides Agent and manual paths');
+        const submission = query('section[aria-labelledby="contribute-agent"]');
+        const [major, minor] = expected.helper.version.split('.').map(Number);
+        if (major > 1 || (major === 1 && minor >= 1)) {
+          assert(submission.textContent.includes('保留目录结构和执行位') && !submission.textContent.includes('当前投稿助手不支持'), 'new helper advertises script support');
+          if (expected.helper.discovery.type === 'skill-md') assert([...submission.querySelectorAll('a')].some((link) => link.getAttribute('href') === expected.helper.discovery.url), 'fixed source matches this helper build');
+        } else {
+          assert(submission.textContent.includes('请走下方手动流程'), 'old helper still points script submissions to the manual flow');
+        }
       }
       if (++stage < 7) win.location.href = stage === 5 ? '/contribute/' : '/about/';
       else report({checks, ...window.diagnostics});
@@ -201,6 +209,7 @@ def main():
     assert manifest['mode'] != 'release' or project['origin'], 'Release needs a configured origin'
     page = PAGE.replace('__BUCT_EXPECTED__', json.dumps({
         'mode': manifest['mode'], 'origin': project['origin'], 'cliVersion': project['cliVersion'], 'count': len(manifest['skills']),
+        'helper': next(row for row in manifest['skills'] if row['name'] == 'buct-skill-pr'),
     }).replace('<', '\\u003c'))
     result, done = {}, Event()
 

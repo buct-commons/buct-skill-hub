@@ -1,19 +1,23 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { check, limits, parseSkill } from './validate.ts';
+import { check, isScriptPath, isSkillFilePath, limits, parseSkill } from './validate.ts';
 
 const rev = /^[0-9a-f]{40}$/u;
-const skillPath = /^skills\/((?=.{1,64}\/)[a-z0-9]+(?:-[a-z0-9]+)*)\/(?:SKILL\.md|README\.md|references\/(?:[a-z0-9][a-z0-9._-]{0,79}\/)*[a-z0-9][a-z0-9._-]{0,75}\.(?:md|txt))$/u;
+const skillPath = /^skills\/((?=.{1,64}\/)[a-z0-9]+(?:-[a-z0-9]+)*)\/(.+)$/u;
+const matchSkillFile = (path: string) => {
+  const match = skillPath.exec(path);
+  return match && isSkillFilePath(match[2]) ? match : null;
+};
 const git = (...args: string[]) => execFileSync('git', args, { maxBuffer: limits.bytes + 1024 * 1024 });
 const entries = (sha: string, prefix: string) => git('ls-tree', '-r', '-l', '-z', sha, '--', prefix).toString('utf8').split('\0').filter(Boolean);
 
 export function exportSkill(sha: string, name: string, target: string) {
   check(rev.test(sha), 'Invalid source SHA');
   const prefix = `skills/${name}/`;
-  check(skillPath.test(`${prefix}SKILL.md`), 'Invalid skill name');
+  check(matchSkillFile(`${prefix}SKILL.md`)?.[1] === name, 'Invalid skill name');
   const records = entries(sha, prefix);
   if (!records.length) return null;
   let bytesUsed = 0;
@@ -23,7 +27,8 @@ export function exportSkill(sha: string, name: string, target: string) {
     check(match, 'Unsupported Git tree entry');
     const [mode, , blob] = match[1].split(' ');
     const size = Number(match[2]), path = match[3];
-    check(mode === '100644' && skillPath.test(path) && path.startsWith(prefix), 'Unsupported submission file or permission');
+    const member = matchSkillFile(path);
+    check(member?.[1] === name && (mode === '100644' || mode === '100755' && isScriptPath(member[2])), 'Unsupported submission file or permission');
     check(size <= limits.bytes - bytesUsed, 'Skill exceeds byte limit');
     const bytes = git('cat-file', 'blob', blob);
     check(bytes.length === size, 'Git tree byte count mismatch');
@@ -31,6 +36,7 @@ export function exportSkill(sha: string, name: string, target: string) {
     const file = join(target, name, path.slice(prefix.length));
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, bytes, { flag: 'wx' });
+    if (mode === '100755') chmodSync(file, 0o755);
   }
   return parseSkill(join(target, name));
 }
@@ -45,7 +51,7 @@ export function checkPR(base: string, head: string) {
   // Audit the actual proposed tree only when it contains the current base tree.
   const ancestry = spawnSync('git', ['merge-base', '--is-ancestor', base, head]);
   check(ancestry.status === 0, 'Update the contribution branch from the current upstream main before review');
-  const matches = content.map((path) => skillPath.exec(path));
+  const matches = content.map(matchSkillFile);
   check(matches.every(Boolean) && new Set(matches.map((match) => match?.[1])).size === 1, 'A contribution must use the allowed files of exactly one Skill');
   const name = matches[0]![1];
   const scratch = mkdtempSync(join(tmpdir(), 'buct-pr-audit-'));
