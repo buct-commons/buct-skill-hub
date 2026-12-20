@@ -8,7 +8,7 @@
 
 ## 读取通用目录的常用 Agent
 
-以下 Agent 使用 `.agents/skills/`，可直接使用默认命令：
+固定版本 CLI 将以下 Agent 归为使用 `.agents/skills/` 的一组；客户端实际加载仍以对应版本的验收为准：
 
 - Codex
 - Cursor
@@ -23,7 +23,7 @@
 
 ## 需要专用目录的常用 Agent
 
-以下 Agent 不读取 `.agents/skills/`，需要在安装面板中选择对应目标，或把 `--agent` 替换为下表的值：
+固定版本 CLI 为以下 Agent 使用专用路径。请在安装面板中选择对应目标，或把 `--agent` 替换为下表的值：
 
 | Agent | `--agent` | 项目级目录 |
 | --- | --- | --- |
@@ -34,6 +34,11 @@
 | CodeBuddy | `codebuddy` | `.codebuddy/skills/` |
 | iFlow CLI | `iflow-cli` | `.iflow/skills/` |
 | Qoder / Qoder CN | `qoder-cn` | `.qoder/skills/` |
+
+## 已验证的范围
+
+- 2026-12-20 已从生产站用固定版本 CLI 验证 `universal`、`claude-code`、`qoder-cn` 的项目级写入。确认目录和文件正确，不等同于对应客户端已经发现并加载 Skill。
+- 其他安装目标的路径来自固定版本 CLI 的 Agent 配置；尚无本站的安装实测或客户端加载验收。记录客户端及版本、发现结果、实测时间后，再标为已验收。
 
 ## 安装命令
 

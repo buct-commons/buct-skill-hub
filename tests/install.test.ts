@@ -15,6 +15,7 @@ test('release command defaults to the universal project skill directory without 
   assert.ok(prompt.includes(spec.discoveryDigest));
   assert.ok(prompt.includes(spec.zipDigest));
   assert.match(prompt, /等我确认后再安装/u);
+  assert.match(prompt, /若目标已有同名 Skill，先告知我并停止，不要直接覆盖/u);
   assert.match(prompt, /find-skills，请选 No/u);
   assert.match(prompt, /\.agents\/skills\/find-buct-skill/u);
 });

@@ -104,6 +104,11 @@ h2 { margin: .35em 0 .2em; font-size: 1.52rem; line-height: 1.3; font-weight: 74
 .detail-heading h1, .info-page h1 { font-size: clamp(2.05rem, 6vw, 3.45rem); }
 .lead { margin: .5rem 0 .65rem; max-width: 46rem; color: var(--muted); font-size: 1.06rem; line-height: 1.7; }
 .detail-labels { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 10px 4px; }
+.detail-install-context { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px 18px; margin-top: 14px; padding-top: 11px; border-top: 1px solid var(--line); color: var(--muted); font-size: .88rem; }
+.permission-summary { display: flex; align-items: flex-start; gap: 7px; line-height: 1.6; }
+.permission-summary svg { flex: none; width: 17px; height: 17px; margin-top: 3px; }
+.permission-summary strong { color: var(--ink); }
+.detail-install-context a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 .detail-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(255px, .42fr); gap: 17px; align-items: start; margin-bottom: 27px; }
 .detail-main, .detail-side { display: grid; min-width: 0; gap: 15px; }
 .reading-panel { min-width: 0; padding: clamp(17px, 3vw, 27px); }
@@ -131,7 +136,7 @@ h2 { margin: .35em 0 .2em; font-size: 1.52rem; line-height: 1.3; font-weight: 74
 .install-section { margin-block: 27px 28px; }
 .install-heading { align-items: center; margin-bottom: 9px; }
 .install-notice { margin: 0 0 13px; color: var(--muted); font-size: .86rem; }
-.install-target { display: grid; gap: 7px; margin-bottom: 15px; padding: 12px 14px; border: 1px solid #ffffffc4; border-radius: 16px; background-color: #ffffff5c; }
+.install-target { --surface-radius: 16px; display: grid; gap: 7px; margin-bottom: 15px; padding: 12px 14px; }
 .install-target label { color: var(--muted); font-size: .78rem; font-weight: 700; }
 .install-target select { width: 100%; min-height: 40px; padding: 8px 12px; border: 1px solid #ffffffd9; border-radius: 12px; background-color: #ffffffc2; color: var(--ink); font: inherit; font-size: .9rem; }
 .install-target select:focus-visible { outline: 2px solid #506b88; outline-offset: 2px; }
@@ -215,7 +220,6 @@ h2 { margin: .35em 0 .2em; font-size: 1.52rem; line-height: 1.3; font-weight: 74
 :root[data-theme="dark"] .card-arrow { border-color: #ffffff24; background-color: #ffffff10; }
 :root[data-theme="dark"] .reading-panel blockquote { border-inline-start-color: #8ba9d6; background-color: #ffffff0f; }
 :root[data-theme="dark"] .prose pre, :root[data-theme="dark"] .reference pre, :root[data-theme="dark"] .install-code { border-color: #ffffff24; background-color: #0d1218cc; }
-:root[data-theme="dark"] .install-target { border-color: #ffffff24; background-color: #ffffff0a; }
 :root[data-theme="dark"] .install-target select { border-color: #ffffff2e; background-color: #141a21; color: var(--ink); }
 :root[data-theme="dark"] .brand-button { background-color: #3b5b7f; }
 :root[data-theme="dark"] .brand-button:hover:not(:disabled) { background-color: #486e98; }

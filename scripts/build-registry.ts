@@ -23,6 +23,20 @@ export function validReviewApproval(value: unknown): value is ReviewApproval {
   const row = value as Record<string, unknown>;
   return row.kind === 'maintainer-self-review' && textValue(row.by, 100) && textValue(row.note, 500) && Object.keys(row).every((field) => ['kind', 'by', 'note'].includes(field));
 }
+// Closed carry-forward list for the launch. New or changed content requires a PR review.
+const launchSelfReviews = new Map([
+  ['find-buct-skill@1.0.0', 'sha256:f14d0b7f0cf3e8d8d81ca2e66ce7c09f38e7c4c7a239fdd43405ec9139ceadbf'],
+  ['find-buct-skill@1.1.0', 'sha256:6939fbc2747fcc5603ac91712eb01dde03217e2d7d1265f6b5fac85dc3cfa34f'],
+  ['find-buct-skill@1.2.0', 'sha256:63422b66c76adcbf7a397c918b6f2dcfef496cea2b41c92dc1e8468e3d8f541d'],
+  ['buct-skill-pr@1.0.0', 'sha256:d7578e02f4c4c9de32edcac25acbc062da754ec0161b95b05e57fdcf8563919d'],
+]);
+
+export function checkReviewPolicy(review: Review) {
+  if (!review.approval) return;
+  check(review.approval.by === 'markyangkp' && launchSelfReviews.get(key(review)) === review.contentDigest,
+    `${key(review)}: self-review is only allowed for recorded launch content; an independent PR review is required`);
+}
+
 export const validReview = (row: Review) => {
   const value = row as unknown as Record<string, unknown>;
   const pull = value.pullRequest, approval = value.approval;
@@ -36,10 +50,15 @@ function parseRecords<T extends {name: string; version: string}>(file: string, i
   check(new Set(rows.map(key)).size === rows.length, `Duplicate skill version in ${file}`);
   return rows;
 }
-export const readReviews = (path: string) => parseRecords<Review>(path, validReview);
+export function readReviews(path: string) {
+  const reviews = parseRecords<Review>(path, validReview);
+  reviews.forEach(checkReviewPolicy);
+  return reviews;
+}
 export const readRevocations = (path: string) => parseRecords<Revocation>(path, (row) => typeof row.reason === 'string' && row.reason.trim().length > 0);
 
 export function buildRegistry({ input, mode, reviews = [], revocations = [], commit = null, previous = [] }: { input: string; mode: Mode; reviews?: Review[]; revocations?: Revocation[]; commit?: string | null; previous?: RetainedAsset[] }) {
+  if (mode === 'release') reviews.forEach(checkReviewPolicy);
   const rows = readSkills(input);
   const approved = new Map(reviews.map((entry) => [key(entry), entry]));
   const withdrawn = new Set(revocations.map(key));

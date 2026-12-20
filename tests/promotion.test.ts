@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { buildRegistry } from '../scripts/build-registry.ts';
+import { buildRegistry, readReviews } from '../scripts/build-registry.ts';
 import { auditBundle, auditOrigin, parseReleaseManifest } from '../scripts/check-promotion.ts';
 import { parseSkill } from '../scripts/validate.ts';
 
@@ -49,10 +49,14 @@ test('promotion refuses revoked versions and files missing from the release inve
   assert.throws(() => auditBundle(active.root, []), /Unlisted detail file/u);
 });
 
-test('promotion accepts an explicit maintainer self-review binding', () => {
-  const approval = { name: skill.name, version: skill.version, contentDigest: skill.contentDigest, reviewedAt: '2026-12-20T00:00:00Z', approval: { kind: 'maintainer-self-review' as const, by: 'maintainer', note: 'owner approved initial launch' } };
-  const { manifest } = buildRegistry({ input: source, mode: 'release', commit: current, reviews: [approval] });
-  assert.equal(parseReleaseManifest(Buffer.from(JSON.stringify(manifest))).skills[0].review.approval?.kind, 'maintainer-self-review');
+test('promotion accepts recorded launch self-review and rejects an unapproved binding', () => {
+  const reviews = readReviews('release/reviews.json');
+  const { manifest } = buildRegistry({ input: source, mode: 'release', commit: current, reviews });
+  assert.ok(parseReleaseManifest(Buffer.from(JSON.stringify(manifest))).skills.some((row) => row.review.approval?.kind === 'maintainer-self-review'));
+  const row = manifest.skills.find((entry) => entry.review?.approval)!;
+  row.version = '99.0.0';
+  row.review = { ...row.review!, version: row.version };
+  assert.throws(() => parseReleaseManifest(Buffer.from(JSON.stringify(manifest))), /independent PR review is required/u);
 });
 
 test('promotion detects stale hosted bytes and revoked URLs returning successful content', async (t) => {

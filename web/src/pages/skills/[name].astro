@@ -7,23 +7,31 @@ import { catalog, categoryIcons, categoryLabels, project, sitePath } from '../..
 export function getStaticPaths() { return catalog.skills.map((skill) => ({ params: { name: skill.name }, props: { skill } })); }
 const { skill } = Astro.props;
 const preview = catalog.mode === 'preview';
+const writesToGitHub = skill.permissions === 'github-pr';
+const permissionSummary = writesToGitHub ? '仅在你明确确认后，才会创建或复用你的公开 fork、推送分支并发起 GitHub PR。推送即公开投稿内容，不会自动合并或发布。' : '本 Skill 声明为只读用途。权限说明不是运行沙箱。';
+const reviewLabel = preview ? '开发预览' : skill.review?.approval ? '维护者自审 · 非独立审核' : '独立 PR 审核';
 const install = { name: skill.name, version: skill.version, discoveryDigest: skill.discovery.digest, zipDigest: skill.downloadZip.digest, cliVersion: project.cliVersion, releaseOrigin: project.origin, preview };
 ---
 <Base title={skill.title} description={skill.description} active="catalog">
   <a class="back-link" href={sitePath('/')}>← 返回 Skill 广场</a>
   <GlassSurface client:load tone="hero" className="detail-heading">
-    <div><span class:list={['skill-icon', 'detail-icon', skill.category]}><Icon name={categoryIcons[skill.category]} /></span><p class="eyebrow">{categoryLabels[skill.category]} <span>/</span> {skill.name}</p><h1>{skill.title}</h1><p class="lead">{skill.description}</p><div class="detail-labels"><span class="pill">纯指令</span><span class="pill">v{skill.version}</span><span class="pill">{preview ? '预览内容' : skill.review?.approval ? '维护者自审' : '社区已审核'}</span></div></div>
+    <div><span class:list={['skill-icon', 'detail-icon', skill.category]}><Icon name={categoryIcons[skill.category]} /></span><p class="eyebrow">{categoryLabels[skill.category]} <span>/</span> {skill.name}</p><h1>{skill.title}</h1><p class="lead">{skill.description}</p><div class="detail-labels"><span class="pill">v{skill.version}</span><span class="pill">{reviewLabel}</span></div>
+      <div class="detail-install-context">
+        <p class="permission-summary"><Icon name="shield" /><span><strong>{writesToGitHub ? '可写入 GitHub' : '只读用途'}</strong> {permissionSummary}</span></p>
+        {skill.readme && <a href="#skill-introduction">先读使用说明 ↓</a>}
+      </div>
+    </div>
   </GlassSurface>
   <InstallPanel client:load install={install} zipUrl={sitePath(skill.downloadZip.url)} markdown={skill.discovery.type === 'skill-md' ? skill.markdown : undefined} />
   <div class="detail-grid">
     <div class="detail-main">
-      {skill.readme && <GlassSurface client:visible className="reading-panel readme-panel"><section><h2>Skill 介绍</h2><div class="prose" set:html={skill.readme.html} /></section></GlassSurface>}
+      {skill.readme && <GlassSurface client:visible className="reading-panel readme-panel"><section id="skill-introduction"><h2>Skill 介绍</h2><div class="prose" set:html={skill.readme.html} /></section></GlassSurface>}
       {skill.example && <GlassSurface client:visible className="reading-panel"><section><h2>可以这样问</h2><blockquote>{skill.example}</blockquote></section></GlassSurface>}
       <GlassSurface client:visible className="reading-panel"><section><h2>Skill 正文</h2><div class="prose" set:html={skill.bodyHtml} /></section></GlassSurface>
       {skill.references.length > 0 && <GlassSurface client:visible className="reading-panel"><section><h2>参考资料</h2>{skill.references.map(({ path, html, text }) => <details id={`reference-${path.slice(11)}`} class="reference" open><summary>{path}</summary>{html ? <div class="prose" set:html={html} /> : <pre>{text}</pre>}</details>)}</section></GlassSurface>}
     </div>
     <div class="detail-side">
-      <GlassSurface client:visible className="reading-panel facts"><section><h2>来源与审核</h2><dl><dt>来源</dt><dd>{skill.provenance}</dd><dt>维护人</dt><dd>{skill.maintainer}</dd><dt>许可</dt><dd>{skill.license}</dd><dt>审核</dt><dd>{skill.review ? (skill.review.pullRequest ? <a href={skill.review.pullRequest} rel="noopener noreferrer">{skill.review.reviewedAt} · 查看 PR</a> : <span title={skill.review.approval?.note}>{skill.review.reviewedAt} · 维护者自审</span>) : '尚无正式审核记录'}</dd><dt>权限披露</dt><dd>{skill.permissions === 'github-pr' ? '仅在用户明确确认后向 GitHub 推送分支并创建 PR，不自动合并或发布；不是运行沙箱。' : '只读用途，不是运行沙箱。'}</dd></dl><details class="reference"><summary>分发摘要</summary><code>{skill.discovery.digest}</code><code>ZIP: {skill.downloadZip.digest}</code></details></section></GlassSurface>
+      <GlassSurface client:visible className="reading-panel facts"><section><h2>来源与审核</h2><dl><dt>来源</dt><dd>{skill.provenance}</dd><dt>维护人</dt><dd>{skill.maintainer}</dd><dt>许可</dt><dd>{skill.license}</dd><dt>审核</dt><dd>{skill.review ? (skill.review.pullRequest ? <a href={skill.review.pullRequest} rel="noopener noreferrer">{skill.review.reviewedAt} · 查看 PR</a> : <span title={skill.review.approval?.note}>{skill.review.reviewedAt} · 维护者自审</span>) : '尚无正式审核记录'}</dd><dt>权限披露</dt><dd>{permissionSummary}{writesToGitHub && ' 权限说明不是运行沙箱。'}</dd></dl><details class="reference"><summary>分发摘要</summary><code>{skill.discovery.digest}</code><code>ZIP: {skill.downloadZip.digest}</code></details></section></GlassSurface>
     </div>
   </div>
 </Base>

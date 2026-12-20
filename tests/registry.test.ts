@@ -139,15 +139,24 @@ test('Markdown produces readable markup without raw HTML, remote media, or disgu
   assert.doesNotMatch(html, /<img|<span|href="\/arbitrary/u);
 });
 
-test('review records accept either a GitHub PR or an explicit maintainer self-review', (t) => {
+test('review records accept a GitHub PR or only recorded launch self-reviews', (t) => {
   const directory = mkdtempSync(join(tmpdir(), 'buct-review-test-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const file = join(directory, 'reviews.json');
   const base = { name, version: '1.0.0', contentDigest: `sha256:${'a'.repeat(64)}`, reviewedAt: '2026-12-20' };
   writeFileSync(file, JSON.stringify([{ ...base, pullRequest: 'https://github.com/example/testing/pull/1' }]));
   assert.equal(readReviews(file).length, 1);
-  writeFileSync(file, JSON.stringify([{ ...base, approval: { kind: 'maintainer-self-review', by: 'maintainer', note: 'owner approved initial launch' } }]));
-  assert.equal(readReviews(file).length, 1);
+  const launch = readReviews('release/reviews.json').find((row) => row.name === name && row.version === '1.2.0')!;
+  assert.equal(launch.approval?.kind, 'maintainer-self-review');
+  for (const changed of [
+    { ...launch, name: 'new-skill' }, { ...launch, version: '1.2.1' },
+    { ...launch, contentDigest: base.contentDigest },
+    { ...launch, approval: { ...launch.approval!, by: 'other-maintainer' } },
+  ]) {
+    writeFileSync(file, JSON.stringify([changed]));
+    assert.throws(() => readReviews(file), /independent PR review is required/u);
+    assert.throws(() => buildRegistry({ input: source, mode: 'release', reviews: [changed] }), /independent PR review is required/u);
+  }
   for (const invalid of [
     base,
     { ...base, approval: { kind: 'maintainer-self-review', by: 'maintainer' } },

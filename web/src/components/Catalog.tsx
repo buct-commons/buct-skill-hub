@@ -27,11 +27,11 @@ export function Catalog({ skills, preview, base }: { skills: ListItem[]; preview
         <div className="hero-copy">
           <p className="eyebrow">BUCT COMMUNITY</p>
           <h1 id="hero-title">北化 Skill 广场</h1>
-          <p>从论文自查到校园办事，找到适合你下一步的 Agent Skill。</p>
+          <p>查找可安装的 Agent Skill，或把你做好的 Skill 投稿给北化社区。</p>
         </div>
         <div className="catalog-search">
-          <GlassInput type="search" name="q" value={query} onValueChange={setQuery} aria-label="搜索 Skill" placeholder="搜索论文格式、毕设、校园办事…" clearLabel="清空搜索" start={<Icon name="search" />} autoComplete="off" size="lg" className="w-full search-glass" />
-          <div className="suggestions" aria-label="搜索建议"><span>试试</span>{['找技能', '下载', '安装'].map((word) => <button type="button" onClick={() => { setSelected('all'); setQuery(word); }} key={word}>{word}</button>)}</div>
+          <GlassInput type="search" name="q" value={query} onValueChange={setQuery} aria-label="搜索 Skill" placeholder="搜索 Skill 名称、用途或关键词" clearLabel="清空搜索" start={<Icon name="search" />} autoComplete="off" size="lg" className="w-full search-glass" />
+          <div className="suggestions" aria-label="搜索建议"><span>试试</span>{['找技能', '投稿', '安装'].map((word) => <button type="button" onClick={() => { setSelected('all'); setQuery(word); }} key={word}>{word}</button>)}</div>
         </div>
       </GlassSurface>
     </section>
@@ -45,7 +45,7 @@ export function Catalog({ skills, preview, base }: { skills: ListItem[]; preview
           <h3><a className="card-link" href={`${base}/skills/${skill.name}/`}>{skill.title}</a></h3><p>{skill.description}</p>
           <div className="card-footer"><span><i aria-hidden="true" /> {preview ? '预览内容' : skill.review ? (skill.review.approval ? '维护者自审' : '社区已审核') : '未审核'} · v{skill.version}</span><span className="card-arrow" aria-hidden="true"><Icon name="arrow" /></span></div>
         </GlassSurface>
-      </article>)}</div> : <GlassSurface className="empty-card"><h3>没有找到匹配的 Skill</h3><p>换个关键词，或者浏览全部分类。</p><GlassButton className="plain-glass-button" size="md" onClick={reset}>查看全部技能</GlassButton></GlassSurface>}
+      </article>)}</div> : <GlassSurface className="empty-card"><h3>{skills.length ? '没有找到匹配的 Skill' : '暂无可安装的 Skill'}</h3><p>{skills.length ? '换个关键词，或者浏览全部分类。' : '目录仍然可以访问，当前没有对外分发的条目。'}</p>{skills.length > 0 && <GlassButton className="plain-glass-button" size="md" onClick={reset}>查看全部技能</GlassButton>}</GlassSurface>}
     </section>
   </>;
 }

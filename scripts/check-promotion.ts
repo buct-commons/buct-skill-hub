@@ -1,7 +1,7 @@
 import { lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readRevocations, schema, validReview, type Review, type Revocation } from './build-registry.ts';
+import { checkReviewPolicy, readRevocations, schema, validReview, type Review, type Revocation } from './build-registry.ts';
 import { check, digest } from './validate.ts';
 
 const namePattern = /^(?=.{1,64}$)[a-z0-9]+(?:-[a-z0-9]+)*$/u;
@@ -38,6 +38,7 @@ export function parseReleaseManifest(bytes: Buffer): Manifest {
     check(typeof row.contentDigest === 'string' && hashPattern.test(row.contentDigest), `${row.name}: invalid reviewed digest`);
     const review = row.review;
     check(isRecord(review) && review.name === row.name && review.version === row.version && review.contentDigest === row.contentDigest && validReview(review as Review), `${row.name}: missing review bound to active version`);
+    checkReviewPolicy(review as Review);
     const discovery = row.discovery;
     check(isRecord(discovery) && (discovery.type === 'skill-md' || discovery.type === 'archive'), `${row.name}: invalid discovery type`);
     artifact(row.name, discovery, discovery.type);

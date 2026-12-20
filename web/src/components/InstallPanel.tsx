@@ -51,26 +51,26 @@ export function InstallPanel({ install, markdown, zipUrl }: { install: InstallSp
       <span className="pill"><Icon name="shield" /> 仅当前项目 · 需确认</span>
     </div>
     {install.preview && <p className="install-notice">开发预览，尚未正式审核。CLI 仅用于本机预览；在其他环境可下载 ZIP 后交给 Agent。</p>}
-    <div className="install-target">
+    <GlassSurface tone="card" className="install-target">
       <label htmlFor="install-target">安装目标 Agent</label>
-      <select id="install-target" value={target.id} onChange={(event) => setTargetId(event.target.value)}>
+      <select id="install-target" aria-describedby="install-target-evidence" value={target.id} onChange={(event) => setTargetId(event.target.value)}>
         {installTargets.map((item) => <option key={item.id} value={item.id}>{item.label}（{item.path}/）</option>)}
       </select>
-      <p>{target.note} 命令只为所选 Agent 做项目级安装。</p>
-    </div>
+      <p id="install-target-evidence">{target.note} {target.writeVerified ? 'CLI 写入已实测；不代表已验收客户端加载。' : '目录来自固定版本 CLI 的配置，尚未实测安装或客户端加载。'}</p>
+    </GlassSurface>
     <div className="install-methods">
       <GlassSurface tone="card" className="install-method">
         <div className="method-heading"><span className="skill-icon"><Icon name="terminal" /></span><div><span className="eyebrow">01 · TERMINAL</span><h3>用命令安装</h3></div></div>
         <p>在目标项目的终端中运行。需要 Node.js 和 npm；当前目标为 {target.label}，会写入 <code>{target.path}/{install.name}/</code>。</p>
         {command ? <pre className="install-code command-text" ref={commandText} tabIndex={0}><code>{command}</code></pre> : <p className="install-code unavailable">{install.preview ? '当前没有可用的本机预览地址。可以下载 ZIP，或用安装提示词走 ZIP 安装。' : '正式分发地址尚未配置。请使用 ZIP 安装。'}</p>}
         {command && <p className="install-hint">如果 CLI 另问是否安装 <code>find-skills</code>，请选择 No。</p>}
-        <CopyButton label="安装命令" value={command} text={commandText} primary />
+        <CopyButton key={`command:${targetId}`} label="安装命令" value={command} text={commandText} primary />
       </GlassSurface>
       <GlassSurface tone="card" className="install-method">
         <div className="method-heading"><span className="skill-icon intro"><Icon name="spark" /></span><div><span className="eyebrow">02 · AGENT</span><h3>请 Agent 安装</h3></div></div>
         <p>把提示词发给能操作项目文件的 Agent。它会先说明来源和路径，再等你确认。</p>
         <details className="reference prompt-preview"><summary>查看提示词全文</summary><pre className="install-code" ref={promptText} tabIndex={0}>{prompt}</pre></details>
-        <CopyButton label="安装提示词" value={prompt} text={promptText} />
+        <CopyButton key={`prompt:${targetId}`} label="安装提示词" value={prompt} text={promptText} />
       </GlassSurface>
     </div>
     <div className="install-alternatives">

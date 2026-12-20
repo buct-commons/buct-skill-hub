@@ -15,7 +15,10 @@ check(index.$schema === schema && Array.isArray(index.skills) && (index.skills.l
 check(manifest.mode === (preview ? 'preview' : 'release') && index.skills.length === manifest.skills.length, 'Unexpected release state');
 check(searchIndex.version === 1 && Array.isArray(searchIndex.skills) && searchIndex.skills.length === manifest.skills.length, 'Search index invalid');
 check(robots.includes(preview ? 'Disallow: /' : 'Sitemap: '), 'robots.txt does not match publication mode');
-check(sitemap.startsWith('<?xml') && sitemap.includes('/skills/'), 'sitemap.xml invalid');
+check(sitemap.startsWith('<?xml') && sitemap.trimEnd().endsWith('</urlset>'), 'sitemap.xml invalid');
+const sitemapPaths = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/gu)].map(([, url]) => new URL(url).pathname);
+const expectedPaths = new Set(['/', '/guide/', '/contribute/', '/about/', ...manifest.skills.map(({ name }: { name: string }) => `/skills/${name}/`)]);
+check(sitemapPaths.length === expectedPaths.size && sitemapPaths.every((path) => expectedPaths.delete(path)), 'Sitemap routes do not match the catalog');
 check(llms.includes('/.well-known/agent-skills/index.json') && llms.includes('/.well-known/agent-skills/search-index.json'), 'llms.txt invalid');
 const allowed = /^\/artifacts\/[a-z0-9-]+\/sha256-[0-9a-f]{64}\/(?:SKILL\.md|[a-z0-9-]+\.zip)$/u;
 for (const [i, skill] of manifest.skills.entries()) {
