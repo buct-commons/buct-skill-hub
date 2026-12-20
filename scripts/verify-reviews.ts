@@ -51,13 +51,23 @@ for (const { skill, review } of eligible) {
     if (!more) break;
     check(page < 10, `${key}: review history exceeds audit limit`);
   }
-  for (const login of [...approvers.keys()]) {
-    for (const path of [`collaborators/${login}`, `collaborators/${login}/permission`, `orgs/${repo.split('/')[0]}/members/${login}`]) {
-      const probe = await fetch(`https://api.github.com/repos/${repo}/${path}`, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }, redirect: 'error' });
-      console.log(`${key}: probe ${path} -> ${probe.status}`);
-    }
+  const hasWriteAccess = async (login: string) => {
+    const response = await fetch(`https://api.github.com/repos/${repo}/collaborators/${login}/permission`, {
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+      redirect: 'error', signal: AbortSignal.timeout(15000),
+    });
+    // Private organization membership can surface as CONTRIBUTOR to the Actions token; confirm current repository access instead.
+    if (response.status === 404) return false;
+    check(response.ok, `${key}: GitHub permission request failed (${response.status})`);
+    const { permission } = await response.json();
+    return permission === 'admin' || permission === 'write';
+  };
+  let approved = false;
+  for (const [login, row] of approvers) {
+    if (login === pr.user?.login || row.commit_id !== pr.head.sha || row.state !== 'APPROVED' || row.submitted_at !== review.reviewedAt) continue;
+    if (['OWNER', 'MEMBER', 'COLLABORATOR'].includes(row.author_association) || await hasWriteAccess(login)) { approved = true; break; }
   }
-  check([...approvers].some(([login, row]) => login !== pr.user?.login && row.commit_id === pr.head.sha && row.state === 'APPROVED' && ['OWNER', 'MEMBER', 'COLLABORATOR'].includes(row.author_association) && row.submitted_at === review.reviewedAt), `${key}: no current non-author approval on the reviewed commit and timestamp`);
+  check(approved, `${key}: no current non-author approval on the reviewed commit and timestamp`);
   git('fetch', '--no-tags', 'origin', `refs/pull/${id}/head`);
   check(git('rev-parse', 'FETCH_HEAD') === pr.head.sha, `${key}: PR head changed`);
   const scratch = mkdtempSync(join(tmpdir(), 'buct-review-check-'));
