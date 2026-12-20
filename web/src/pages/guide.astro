@@ -1,10 +1,31 @@
 ---
 import Base from '../layouts/Base.astro';
 import { GlassSurface } from '../components/GlassSurface';
-import { sitePath } from '../lib/catalog';
+import { AgentDiscovery } from '../components/AgentDiscovery';
+import { catalog, project, sitePath } from '../lib/catalog';
+import { getDiscoveryPrompt } from '../lib/install';
+const discoveryPrompt = getDiscoveryPrompt(project.origin);
+const finder = catalog.skills.find(({ name }) => name === 'find-buct-skill');
 ---
 <Base title="使用指南" active="guide">
   <GlassSurface client:load className="reading-panel info-page">
-    <article class="prose"><p class="eyebrow">GET STARTED</p><h1>使用指南</h1><p class="lead">先看 Skill 适不适合，再选择怎么用。</p><ol><li>在 <a href={sitePath('/')}>Skill 广场</a> 找到条目，打开详情核对来源、许可和适用范围。</li><li>详情页的安装面板默认选择“通用 Agent”，安装到项目的 <code>.agents/skills/</code>；Codex、Cursor、GitHub Copilot、Gemini CLI、Cline、OpenCode、Kimi Code CLI 等可直接使用。Claude Code、Trae、Qwen Code、通义灵码、CodeBuddy、iFlow CLI、Qoder 等读取自己的项目级目录，请在安装面板切换到对应目标。</li><li>可复制安装命令到目标项目的终端，或把安装提示词发给 Agent。两种方式都只安装指定 Skill，安装前请确认；运行 CLI 需要 Node.js 和 npm。</li><li>也可下载 ZIP，检查后把 <code>SKILL.md</code> 和引用文件一起解压到对应 Agent 的项目级 Skill 目录。通用 Agent 使用 <code>.agents/skills/</code>，不读取该目录的 Agent 使用各自目录；完整表格见 <a href="https://github.com/buct-commons/buct-skill-hub/blob/main/docs/agent-compatibility.md">Agent 兼容性文档</a>。</li></ol><p>本站不自动安装。开发预览不代表正式审核，预览 CLI 命令仅在本机预览时可用。其他 Agent 的安装位置以其自身文档为准。</p></article>
+    <article class="prose">
+      <p class="eyebrow">GET STARTED</p><h1>使用指南</h1><p class="lead">找到需要的 Skill，选一种适合你的安装方式。</p>
+      <section class="guide-section" aria-labelledby="human-install-title">
+        <h2 id="human-install-title">自己查找和安装</h2>
+        <ol>
+          <li>在 <a href={sitePath('/')}>Skill 广场</a> 搜索，打开详情核对来源、许可和权限。</li>
+          <li>选择目标 Agent。要用终端，在目标项目中运行详情页的安装命令；需要 Node.js 和 npm。</li>
+          <li>不用终端，可下载 ZIP，核对 SHA-256 后，按详情页显示的目录解压；保留 <code>SKILL.md</code> 与引用文件的目录结构。</li>
+        </ol>
+        <p>默认目录是 <code>.agents/skills/</code>，不是所有客户端都读取它。请按客户端文档确认实际加载路径；<a href="https://github.com/buct-commons/buct-skill-hub/blob/main/docs/agent-compatibility.md">查看 CLI 兼容性与实测范围</a>。</p>
+      </section>
+      <section id="agent-discovery" class="guide-section" aria-labelledby="agent-discovery-title">
+        <h2 id="agent-discovery-title">请 Agent 查找</h2>
+        <p>复制查找提示词，填写你的需求后发给能访问网页的 Agent。提示词指向正式目录，不要求先安装工具。已经选好了 Skill？直接复制详情页的安装提示词。</p>
+        {discoveryPrompt && <AgentDiscovery client:visible prompt={discoveryPrompt} />}
+        {finder && <p>经常需要找技能，也可以先打开 <a href={sitePath(`/skills/${finder.name}/#install`)}>查找并使用 BUCT Skill</a>，把查找能力装进项目。</p>}
+      </section>
+    </article>
   </GlassSurface>
 </Base>

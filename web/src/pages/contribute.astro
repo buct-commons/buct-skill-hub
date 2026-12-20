@@ -1,10 +1,32 @@
 ---
 import Base from '../layouts/Base.astro';
 import { GlassSurface } from '../components/GlassSurface';
-import { contributorUrl, sitePath } from '../lib/catalog';
+import { catalog, contributorUrl, project, sitePath } from '../lib/catalog';
+const helper = catalog.skills.find(({ name }) => name === 'buct-skill-pr');
+const helperPath = helper ? sitePath(`/skills/${helper.name}/#install`) : null;
+const upstream = project.repository ? `https://github.com/${project.repository}` : null;
 ---
 <Base title="投稿一个 Skill" active="contribute">
   <GlassSurface client:load className="reading-panel info-page">
-    <article class="prose"><p class="eyebrow">CONTRIBUTE</p><h1>投稿一个 Skill</h1><p class="lead">有成品直接开 PR，只有想法再提 Issue。</p><ol><li>在 <a href={sitePath('/skills/buct-skill-pr/')}>投稿 Skill 详情页</a>查看并安装 <code>buct-skill-pr</code>。</li><li>把准备好的 Skill 目录交给 Agent，说明要分享或投稿。</li><li>看清文件、差异与目标仓库；推送到公开 fork 时文件就可能公开。</li><li>确认后由 Agent 开 PR。维护者审核、合并，再独立安排发布。</li></ol><p><a href={sitePath('/skills/buct-skill-pr/')}>查看投稿 Skill 详情与安装</a>{contributorUrl ? <>，或查看<a href={contributorUrl} rel="noopener noreferrer">固定版本源码</a></> : '；正式投稿工具版本配置前，暂不提供固定版本链接'}。本站没有上传表单。</p></article>
+    <article class="prose">
+      <p class="eyebrow">CONTRIBUTE</p><h1>分享一个 Skill</h1><p class="lead">分享一个你有权公开的 Skill。提交 PR 不等于已审核或发布。</p>
+      <section class="guide-section" aria-labelledby="contribute-agent">
+        <h2 id="contribute-agent">让 Agent 帮你投稿</h2>
+        {helperPath ? <ol>
+          <li><a href={helperPath}>查看并安装投稿 Skill</a>{contributorUrl && <>，也可以先检查<a href={contributorUrl}>固定版本源码</a></>}。</li>
+          <li>把准备好的单个 Skill 目录交给 Agent，明确要新增还是更新。先确认来源、许可和版本，再核对差异及目标仓库。</li>
+          <li>确认公开内容后，由 Agent 推送到你的公开 fork 并开 PR。推送时文件和提交信息就会公开，不是等合并才公开。</li>
+        </ol> : <p>当前目录没有可安装的投稿辅助 Skill，请走下面的手动流程。</p>}
+      </section>
+      <section class="guide-section" aria-labelledby="contribute-manual">
+        <h2 id="contribute-manual">自己通过 GitHub 投稿</h2>
+        <ol>
+          <li>{upstream ? <a href={upstream}>打开上游仓库</a> : '打开项目上游仓库'}，从 <code>main</code> fork 并创建独立分支。一次只提交一个 <code>skills/&lt;name&gt;/</code> 目录。</li>
+          <li>运行 <code>npm run validate -- --skill /你的/skill/目录</code>。不要提交凭据、个人信息、未授权资料或其他项目文件。</li>
+          <li>确认改动后，向上游 <code>main</code> 开 PR，写明用途、来源、许可和版本。维护者审核合并后，再单独安排发布。</li>
+        </ol>
+        {upstream && <p>还没有成品？到 <a href={`${upstream}/issues`}>GitHub Issues</a> 讨论需求，不要在讨论中上传私人资料。</p>}
+      </section>
+    </article>
   </GlassSurface>
 </Base>

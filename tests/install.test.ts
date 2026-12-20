@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { getInstallMethods, installTargets, type InstallSpec } from '../web/src/lib/install.ts';
+import { getDiscoveryPrompt, getInstallMethods, installTargets, type InstallSpec } from '../web/src/lib/install.ts';
 
 const spec: InstallSpec = {
   name: 'find-buct-skill', version: '1.2.0',
@@ -18,6 +18,30 @@ test('release command defaults to the universal project skill directory without 
   assert.match(prompt, /若目标已有同名 Skill，先告知我并停止，不要直接覆盖/u);
   assert.match(prompt, /find-skills，请选 No/u);
   assert.match(prompt, /\.agents\/skills\/find-buct-skill/u);
+});
+
+test('ZIP instructions use the selected project path and only an exact verified release URL', () => {
+  const zip = `/artifacts/${spec.name}/${spec.zipDigest.replace(':', '-')}/${spec.name}.zip`;
+  const release = getInstallMethods(spec, undefined, 'claude-code', zip);
+  assert.equal(release.destination, '.claude/skills/find-buct-skill/');
+  assert.ok(release.prompt.includes(spec.releaseOrigin + zip));
+  assert.match(release.prompt, /SHA-256.*没有越界路径或符号链接/u);
+  for (const path of ['https://elsewhere.example/archive.zip', `/mirror${zip}`, zip.replace('sha256-d', 'sha256-f')]) {
+    const invalid = getInstallMethods(spec, undefined, 'claude-code', path);
+    assert.ok(!invalid.prompt.includes(path));
+    assert.match(invalid.prompt, /请让我提供从详情页下载的 ZIP/u);
+  }
+  assert.doesNotMatch(getInstallMethods({ ...spec, preview: true }, 'http://localhost:4321', 'universal', zip).prompt, /https?:\/\/[^ ]+\.zip/u);
+});
+
+test('Agent discovery bootstraps from the trusted indexes without installing automatically', () => {
+  const prompt = getDiscoveryPrompt(spec.releaseOrigin)!;
+  for (const file of ['search-index.json', 'index.json']) assert.ok(prompt.includes(`${spec.releaseOrigin}/.well-known/agent-skills/${file}`));
+  assert.match(prompt, /没有匹配就明确说没有/u);
+  assert.match(prompt, /不要直接安装/u);
+  assert.match(prompt, /等我明确确认/u);
+  assert.equal(getDiscoveryPrompt('http://127.0.0.1:4321'), null);
+  assert.equal(getDiscoveryPrompt('https://example.com/subpath'), null);
 });
 
 test('incompatible agents use their own project skill directories', () => {

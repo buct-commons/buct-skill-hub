@@ -27,11 +27,15 @@ export function Catalog({ skills, preview, base }: { skills: ListItem[]; preview
         <div className="hero-copy">
           <p className="eyebrow">BUCT COMMUNITY</p>
           <h1 id="hero-title">北化 Skill 广场</h1>
-          <p>查找可安装的 Agent Skill，或把你做好的 Skill 投稿给北化社区。</p>
+          <p>发现、安装和分享北化社区的 Agent Skill。</p>
         </div>
         <div className="catalog-search">
           <GlassInput type="search" name="q" value={query} onValueChange={setQuery} aria-label="搜索 Skill" placeholder="搜索 Skill 名称、用途或关键词" clearLabel="清空搜索" start={<Icon name="search" />} autoComplete="off" size="lg" className="w-full search-glass" />
           <div className="suggestions" aria-label="搜索建议"><span>试试</span>{['找技能', '投稿', '安装'].map((word) => <button type="button" onClick={() => { setSelected('all'); setQuery(word); }} key={word}>{word}</button>)}</div>
+        </div>
+        <div className="hero-actions">
+          <GlassButton asChild size="sm" pull={false} icon={<Icon name="spark" />}><a href={`${base}/guide/#agent-discovery`}>请 Agent 找技能</a></GlassButton>
+          <GlassButton asChild size="sm" pull={false} icon={<Icon name="arrow" />}><a href={`${base}/contribute/`}>分享我的 Skill</a></GlassButton>
         </div>
       </GlassSurface>
     </section>

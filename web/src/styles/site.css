@@ -68,6 +68,7 @@ h1 { margin: .26em 0 .19em; font-size: clamp(2.5rem, 6.5vw, 4.65rem); line-heigh
 .pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border: 1px solid #ffffffd9; border-radius: 999px; background: #ffffff86; color: #344767; font-size: .76rem; }
 .pill svg { width: 15px; height: 15px; }
 .directory { padding-block: 26px 36px; }
+.hero-actions { position: relative; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
 .directory-heading, .install-heading { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 13px; margin-bottom: 15px; }
 h2 { margin: .35em 0 .2em; font-size: 1.52rem; line-height: 1.3; font-weight: 740; letter-spacing: -.034em; }
 .count { display: inline-grid; place-items: center; min-width: 29px; margin-left: 3px; padding: 4px; vertical-align: middle; color: var(--accent); background: #ffffff82; border: 1px solid #fffe; border-radius: 8px; font: 700 .72rem ui-monospace, monospace; }
@@ -109,6 +110,7 @@ h2 { margin: .35em 0 .2em; font-size: 1.52rem; line-height: 1.3; font-weight: 74
 .permission-summary svg { flex: none; width: 17px; height: 17px; margin-top: 3px; }
 .permission-summary strong { color: var(--ink); }
 .detail-install-context a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.detail-jumps { display: flex; gap: 16px; flex-wrap: wrap; }
 .detail-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(255px, .42fr); gap: 17px; align-items: start; margin-bottom: 27px; }
 .detail-main, .detail-side { display: grid; min-width: 0; gap: 15px; }
 .reading-panel { min-width: 0; padding: clamp(17px, 3vw, 27px); }
@@ -126,6 +128,10 @@ h2 { margin: .35em 0 .2em; font-size: 1.52rem; line-height: 1.3; font-weight: 74
 .prose pre, .reference pre, .install-code { background-color: #f5f8fbd9; border: 1px solid #657caa38; border-radius: 12px; padding: .75rem .85rem; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .82rem; line-height: 1.65; }
 .prose table { display: block; overflow: auto; }
 .prose :is(th, td) { padding: .25rem .55rem; border: 1px solid var(--line); }
+.guide-section { margin-top: 22px; padding-top: 17px; border-top: 1px solid var(--line); }
+.discovery-prompt { display: grid; gap: 12px; margin-block: 12px; }
+.discovery-prompt .reference { margin: 0; }
+.discovery-prompt .copy-feedback { margin: 0; }
 .info-page { max-width: 780px; margin: 14px auto 39px; padding: clamp(22px, 5vw, 45px); }
 .facts dt { margin-top: .65rem; color: var(--muted); font-size: .76rem; }
 .facts dd { margin: 0; overflow-wrap: anywhere; line-height: 1.52; font-size: .88rem; }
@@ -135,6 +141,7 @@ h2 { margin: .35em 0 .2em; font-size: 1.52rem; line-height: 1.3; font-weight: 74
 
 .install-section { margin-block: 27px 28px; }
 .install-heading { align-items: center; margin-bottom: 9px; }
+.install-subtitle { color: var(--muted); font-size: .89rem; }
 .install-notice { margin: 0 0 13px; color: var(--muted); font-size: .86rem; }
 .install-target { --surface-radius: 16px; display: grid; gap: 7px; margin-bottom: 15px; padding: 12px 14px; }
 .install-target label { color: var(--muted); font-size: .78rem; font-weight: 700; }
@@ -143,6 +150,9 @@ h2 { margin: .35em 0 .2em; font-size: 1.52rem; line-height: 1.3; font-weight: 74
 .install-target p { margin: 0; color: var(--muted); font-size: .8rem; line-height: 1.6; }
 .install-methods { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 17px; }
 .install-method { display: flex; flex-direction: column; gap: 11px; min-width: 0; padding: clamp(16px, 3vw, 22px); }
+.install-zip { grid-column: 1 / -1; }
+.install-zip-digest { margin: 0; font-size: .83rem; color: var(--accent); }
+.install-destination { overflow-wrap: anywhere; }
 .method-heading { display: flex; align-items: center; gap: 12px; }
 .method-heading h3 { font-size: 1.12rem; font-weight: 750; }
 .install-method > p:not(.install-code) { color: var(--muted); font-size: .9rem; line-height: 1.65; }

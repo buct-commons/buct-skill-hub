@@ -4,7 +4,11 @@
 
 北化学生自发维护的非官方社区项目，不代表北京化工大学。不接入校内账号、系统或数据。
 
-这是可离线构建的 Astro 静态 Skill 广场，站点地址为 `https://skill.buct.dev`。目前提供两个正式 Skill：`find-buct-skill` 用于在目录中发现、下载和使用 Skill，`buct-skill-pr` 用于把你自己的 Skill 整理、预检并提交 PR 分享到目录。页面使用 Liquid Glass UI 的真实 React 组件及 WebGL 渲染；没有 WebGL 时组件自己回退。主题取北化公开首页的蓝紫、暖金作为灵感，**不是官方视觉规范**，不使用校徽或官网标识。
+这是可离线构建的 Astro 静态 Skill 广场，站点地址为 `https://skill.buct.dev`。页面使用 Liquid Glass 组件与 WebGL，无 WebGL 时回退到 CSS；浅色和深色主题都使用纯色底，不使用校徽或官网标识。
+
+- **自己安装**：打开 Skill 详情、选目标 Agent，复制终端命令，或下载 ZIP、核对 SHA-256 后手动解压。
+- **让 Agent 查找和安装**：使用指南提供查找提示词；详情页提供指定版本的安装提示词。也可安装 `find-buct-skill` 作为常用入口。客户端实际加载以实测与客户端文档为准。
+- **分享 Skill**：可安装 `buct-skill-pr` 委托 Agent 投稿，或自行 fork 后开 PR。推送到公开 fork 就会公开内容；审核、合并和分发是不同步骤。
 
 ## 开发与测试
 
