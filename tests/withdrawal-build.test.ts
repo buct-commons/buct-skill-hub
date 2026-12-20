@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve, sep } from 'node:path';
@@ -49,7 +49,15 @@ Use only in the isolated test build.
     return { name, version, contentDigest, pullRequest: `https://github.com/example/testing/pull/${i + 1}`, reviewedAt: '2026-12-20T00:00:00Z' };
   });
   writeFileSync(join(repo, 'release/reviews.json'), JSON.stringify(reviews));
-  symlinkSync(resolve('node_modules'), join(repo, 'node_modules'), 'dir');
+  const dependencies = resolve('node_modules');
+  const fixtureDependencies = join(repo, 'node_modules');
+  mkdirSync(fixtureDependencies);
+  for (const entry of readdirSync(dependencies, { withFileTypes: true })) {
+    if (entry.name.startsWith('.') || entry.name === 'astro') continue;
+    symlinkSync(join(dependencies, entry.name), join(fixtureDependencies, entry.name), 'junction');
+  }
+  // ClientRouter has Astro virtual styles. Keep the component and its Vite metadata under the same fixture root.
+  cpSync(join(dependencies, 'astro'), join(fixtureDependencies, 'astro'), { recursive: true, dereference: true });
   const env = { ...process.env, ASTRO_TELEMETRY_DISABLED: '1', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
   delete env.BUCT_PREVIOUS_DIST;
   const run = (command: string, ...args: string[]) => execFileSync(command, args, { cwd: repo, env, encoding: 'utf8', timeout: 30_000 });
@@ -59,7 +67,7 @@ Use only in the isolated test build.
   };
   const build = () => {
     run(process.execPath, 'scripts/build-registry.ts', '--release');
-    run(process.execPath, 'node_modules/.bin/astro', 'build');
+    run(process.execPath, 'node_modules/astro/bin/astro.mjs', 'build');
     return run(process.execPath, 'scripts/check-dist.ts', '--release');
   };
 

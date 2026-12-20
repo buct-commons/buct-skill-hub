@@ -2,6 +2,11 @@
 
 `skills/<name>/README.md` 是可选的**人类介绍**和**目录搜索材料**。安装包包含 `SKILL.md`、可选的 `references/` 和 `scripts/`，不含 `README.md`。不要只在 README 写影响安装或运行的说明。
 
+## 来源、许可与权限
+
+- 沿用上游许可与署名；使用 `GPL-3.0-only` 时须把完整许可证置于 `references/license.txt` 随包分发，注明原项目和改编来源。开源外部 CLI 仍由其维护者另行分发。
+- 如果 Skill 指导 Agent 修改校园平台业务数据，声明 `campus-write`。仅检查、建立或清理本地登录会话时使用 `account-session`；登录由本人在同一设备的终端或浏览器完成，查询与业务写操作分开授权。
+
 ## 脚本与 CLI 依赖
 
 - 随 Skill 分发的辅助脚本放在 `scripts/`。允许 UTF-8 源码，包括无扩展名的包装器；需要直接执行时在 Git 中提交执行位。Hub 保留目录结构和执行位，不自动执行脚本。不提交二进制、隐藏文件、符号链接或凭据。

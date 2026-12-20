@@ -23,18 +23,38 @@ export function validReviewApproval(value: unknown): value is ReviewApproval {
   const row = value as Record<string, unknown>;
   return row.kind === 'maintainer-self-review' && textValue(row.by, 100) && textValue(row.note, 500) && Object.keys(row).every((field) => ['kind', 'by', 'note'].includes(field));
 }
-// Closed carry-forward list for the launch. New or changed content requires a PR review.
-const launchSelfReviews = new Map([
+// Closed list of exact versions explicitly authorized for maintainer self-review.
+// Other content still requires an independent PR review.
+const allowedSelfReviews = new Map([
   ['find-buct-skill@1.0.0', 'sha256:f14d0b7f0cf3e8d8d81ca2e66ce7c09f38e7c4c7a239fdd43405ec9139ceadbf'],
   ['find-buct-skill@1.1.0', 'sha256:6939fbc2747fcc5603ac91712eb01dde03217e2d7d1265f6b5fac85dc3cfa34f'],
   ['find-buct-skill@1.2.0', 'sha256:63422b66c76adcbf7a397c918b6f2dcfef496cea2b41c92dc1e8468e3d8f541d'],
   ['buct-skill-pr@1.0.0', 'sha256:d7578e02f4c4c9de32edcac25acbc062da754ec0161b95b05e57fdcf8563919d'],
+  // Owner-authorized scripts rollout, 2026-12-20, content PRs #3 and #4.
+  ['buct-skill-pr@1.1.0', 'sha256:389d55fa7610cf37970157c40365e33fb1a8d04bf97414c818b57f07ab6e448e'],
+  ['find-buct-skill@1.3.0', 'sha256:aa05242f14a900dc34da613549736bda3280b1dd1a9c79d16b450f2544311ab9'],
+  // Owner-authorized BUCT foundation launch, content PRs #7 through #21.
+  ['buct-auth@1.0.0', 'sha256:5ba44007d16fc44690e29a5b010a8cec0448026240f5deec3b28ba2f88c866be'],
+  ['buct-campusnet@1.0.0', 'sha256:f47b93e9b6aaf035291293a22e641767af363949825f7505ecdf675a44618205'],
+  ['buct-ecard@1.0.0', 'sha256:a77ab03141b78f2e1f99f931205193fd8d503a88e095ef5faacb6b30974a7261'],
+  ['buct-electricity@1.0.0', 'sha256:858b55ebb69c415633bb09462c83fe9944c98cfa33a44d4b5c4c20945324b7c1'],
+  ['buct-finance@1.0.0', 'sha256:6fdb46804c63fd20b4a47526699f61f7e654a06d8fdb743cc839130ab26e4db6'],
+  ['buct-gmis@1.0.0', 'sha256:0db8007e7a52f65a4a30e391e7cd26f579e30851ffb607c1a13d438dda720229'],
+  ['buct-hub@1.0.0', 'sha256:73baebd9d68c6050ed4b89757206336cff247fa011a079a548b76f6ded9a0642'],
+  ['buct-jwglxt@1.0.0', 'sha256:c477f4a80878eacf8f301088e2efbb4b2406d2c2fc55530906ca1e6784c8f48f'],
+  ['buct-mail@1.0.0', 'sha256:565bad370692ad29327ff43e003ad5219280cd35b19eda1cae8137a2981a6a34'],
+  ['buct-portal@1.0.0', 'sha256:c17a2c4e42cbb43c54e2d7c9a5501f95e262ad609f4ca0be02e74fd05786d531'],
+  ['buct-scs@1.0.0', 'sha256:0fcac42ef922caa2145922fece70dacba55ad5fc2800972ef0300bec43b45a5a'],
+  ['buct-sjcx@1.0.0', 'sha256:5426ad2f0753070851bf4d55728412c3d04c1aebf1bd6de550113719435940f7'],
+  ['buct-theol@1.0.0', 'sha256:3e7aec07d68b3223ed5970327d42412670257d842c7277dd6e7d4469b0d4dfea'],
+  ['buct-tygl@1.0.0', 'sha256:34ac1b744b65adc3c8c361b084c8e7d90ba3938793d0b7118244b0ce3e851dd9'],
+  ['buct-visual@1.0.0', 'sha256:13a6df5add56d7f159671e2ceb07b73e1bae7d167b1f59185e4d86d0c19bd0af'],
 ]);
 
 export function checkReviewPolicy(review: Review) {
   if (!review.approval) return;
-  check(review.approval.by === 'markyangkp' && launchSelfReviews.get(key(review)) === review.contentDigest,
-    `${key(review)}: self-review is only allowed for recorded launch content; an independent PR review is required`);
+  check(review.approval.by === 'markyangkp' && allowedSelfReviews.get(key(review)) === review.contentDigest,
+    `${key(review)}: self-review is only allowed for explicitly recorded versions; an independent PR review is required`);
 }
 
 export const validReview = (row: Review) => {

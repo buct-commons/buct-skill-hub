@@ -14,33 +14,86 @@ const expected = __BUCT_EXPECTED__;
 const report = (result) => fetch('/__report', {method: 'POST', body: JSON.stringify(result)});
 const checks = [];
 const assert = (ok, label) => { if (!ok) throw Error(label); checks.push(label); };
-const waitFor = async (condition) => {
+const waitFor = async (condition, label = 'browser state') => {
   for (let i = 0; i < 80; i++) {
     if (condition()) return;
     await new Promise(resolve => setTimeout(resolve, 50));
   }
-  throw Error('timed out waiting for browser state at ' + frame.contentWindow.location.pathname);
+  throw Error('timed out waiting for ' + label + ' at ' + frame.contentWindow.location.pathname);
+};
+const checkStaticNavigation = async () => {
+  const noScript = document.createElement('iframe');
+  noScript.setAttribute('sandbox', 'allow-same-origin');
+  noScript.src = '/';
+  document.body.append(noScript);
+  try {
+    await waitFor(() => noScript.contentDocument?.querySelector('.card-link[href="/skills/find-buct-skill/"]'), 'static catalog');
+    noScript.contentDocument.querySelector('.card-link[href="/skills/find-buct-skill/"]').click();
+    await waitFor(() => noScript.contentDocument?.querySelector('.detail-heading h1'), 'static detail route');
+    assert(noScript.contentDocument.querySelector('.install-zip a[download]'), 'catalog links and ZIP download remain usable when scripts are disabled');
+    if (expected.hasLicense) {
+      noScript.src = '/skills/buct-auth/#reference-license.txt';
+      await waitFor(() => noScript.contentDocument?.querySelector('.reference-file[open] [id="reference-license.txt"]'), 'static license deep link');
+      assert(true, 'a direct reference link reveals its collapsed file without JavaScript');
+    }
+  } finally { noScript.remove(); }
 };
 let stage = 0;
-frame.onload = async () => {
+let initialHeader;
+const testStage = async () => {
   const win = frame.contentWindow, doc = frame.contentDocument;
   const query = (selector) => doc.querySelector(selector);
   const columns = () => win.getComputedStyle(query('.skill-grid')).gridTemplateColumns.split(' ').length;
   const cards = () => [...doc.querySelectorAll('.skill-card .card-link')].map(a => a.textContent);
+  const navigate = async (action, path) => {
+    const oldMain = query('main');
+    action();
+    await waitFor(() => frame.contentWindow.location.pathname === path && query('main') !== oldMain, 'client navigation to ' + path);
+    if (frame.contentDocument !== doc || query('header') !== initialHeader) throw Error('route replaced the live document or site header: ' + path);
+  };
+  const clickPath = (path) => {
+    const link = query(`a[href="${path}"]`) || Object.assign(doc.createElement('a'), {href: path});
+    if (!link.isConnected) doc.body.append(link);
+    link.click();
+  };
   try {
-    await waitFor(() => query('astro-island') && !query('astro-island').hasAttribute('ssr'));
+    if (stage <= 3) await waitFor(() => query('main astro-island:not([ssr])'));
     if (stage === 0) {
+      initialHeader = query('header');
+      const transitionLog = [];
+      const recordTransition = (phase) => {
+        const markedCard = query('.skill-card[data-skill-transition]');
+        const markedDetail = query('.detail-heading[data-skill-transition]');
+        transitionLog.push({
+          phase,
+          card: Boolean(markedCard),
+          detail: Boolean(markedDetail),
+          cardName: markedCard ? win.getComputedStyle(markedCard).viewTransitionName : '',
+          detailName: markedDetail ? win.getComputedStyle(markedDetail).viewTransitionName : '',
+          path: win.location.pathname
+        });
+      };
+      doc.addEventListener('astro:before-preparation', () => recordTransition('before-preparation'));
+      doc.addEventListener('astro:after-swap', () => recordTransition('after-swap'));
       assert(cards().length === expected.count && cards().includes('投稿并分享 BUCT Skill') && cards().includes('查找并使用 BUCT Skill') && columns() === 2 && Boolean(query('.search-glass[data-glass-host]')), 'desktop layout and genuine glass search');
       assert(query('.hero-actions a[href="/guide/#agent-discovery"]') && query('.hero-actions a[href="/contribute/"]'), 'home links to Agent discovery and sharing');
-      assert(Boolean(query('.site-header[data-glass-host]') && query('.hero[data-glass-host]') && query('.site-footer[data-glass-host]')), 'home and shared navigation/footer use real glass surfaces');
+      const staticSurfaces = [...doc.querySelectorAll('.glass-surface')];
+      assert(staticSurfaces.length === expected.count + 3 && staticSurfaces.every(el => el.hasAttribute('data-glass-surface') && !el.querySelector(':scope > canvas') && win.getComputedStyle(el, '::before').borderTopWidth === '1px'), 'all cards, hero and shared chrome have a polished glass rim without backing canvases');
+      const useDesktopFrost = win.matchMedia('(min-width: 48rem) and (not (pointer: coarse)) and (prefers-reduced-motion: no-preference) and (prefers-reduced-transparency: no-preference)').matches && win.CSS.supports('backdrop-filter', 'blur(8px)');
+      const filtered = staticSurfaces.filter(el => win.getComputedStyle(el).backdropFilter !== 'none');
+      assert(useDesktopFrost ? filtered.length === 1 && filtered[0] === query('.hero') : filtered.length === 0, 'only the desktop hero can use backdrop blur');
+      const scene = win.getComputedStyle(doc.body, '::before');
+      const sceneImage = scene.backgroundImage.startsWith('url(') && ['glass-scene', 'data:image/svg+xml'].some(src => scene.backgroundImage.includes(src));
+      assert(scene.display === 'none' || (sceneImage && scene.animationName === 'none'), 'the glass reveals a single static monochrome backdrop unless disabled by user preferences');
+      assert(!query('header astro-island, footer astro-island') && doc.querySelectorAll('canvas').length <= 4, 'glass canvas count stays bounded independently of catalog size');
       assert(Boolean(query('.category-tabs[role=radiogroup]')), 'GlassTabs exposes a radio group');
       const flatBackground = (node) => win.getComputedStyle(node).backgroundImage === 'none';
       assert([doc.documentElement, doc.body, query('.site-mark'), query('.skill-icon')].every(flatBackground), 'site backdrop and badges use flat colors');
       assert(doc.querySelectorAll('.hero-mark').length === 1, 'hero has a single decorative mark');
       const webgl2 = Boolean(doc.createElement('canvas').getContext('webgl2'));
       if (webgl2) {
-        await waitFor(() => ['.site-header', '.hero', '.search-glass', '.skill-card'].every(name => query(name + '[data-glass-ready]')));
-        assert(true, 'site chrome, hero, search and directory cards render through WebGL');
+        await waitFor(() => query('.search-glass[data-glass-ready]'));
+        assert(true, 'interactive search still renders through WebGL');
       }
       const input = query('.search-glass input');
       Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype, 'value').set.call(input, '第一次接触');
@@ -49,8 +102,8 @@ frame.onload = async () => {
       assert(cards()[0] === '查找并使用 BUCT Skill', 'README content is searchable');
       Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype, 'value').set.call(input, '投稿');
       input.dispatchEvent(new win.Event('input', {bubbles: true}));
-      await waitFor(() => query('.search-glass input').value === '投稿' && cards().length === 1);
-      assert(cards()[0] === '投稿并分享 BUCT Skill', 'contributor skill is searchable');
+      await waitFor(() => query('.search-glass input').value === '投稿' && cards().includes('投稿并分享 BUCT Skill'));
+      assert(cards().includes('投稿并分享 BUCT Skill'), 'contributor skill is searchable among other matching terms');
       query('.suggestions button').click();
       await waitFor(() => query('.search-glass input').value === '找技能' && cards().length === 1);
       assert(cards()[0] === '查找并使用 BUCT Skill', 'Chinese alias search');
@@ -71,16 +124,46 @@ frame.onload = async () => {
       assert(win.getComputedStyle(doc.documentElement).colorScheme === 'dark' && win.getComputedStyle(doc.documentElement).backgroundColor !== lightBackground, 'dark theme applies');
       assert(themeToggle.getAttribute('aria-label') === '切换到浅色模式' && themeToggle.getAttribute('aria-pressed') === 'true' && win.localStorage.getItem('buct-theme') === 'dark', 'theme choice is announced and stored');
       if (webgl2) {
-        await waitFor(() => ['.site-header', '.hero', '.search-glass', '.skill-card'].every(name => query(name + '[data-glass-ready]')));
+        await waitFor(() => query('.search-glass[data-glass-ready]'));
         assert(true, 'dark theme keeps WebGL glass ready');
       }
       frame.style.width = '320px';
       await waitFor(() => columns() === 1);
       assert(doc.documentElement.scrollWidth <= win.innerWidth, '320px viewport without horizontal overflow');
+      assert(win.getComputedStyle(query('.hero')).backdropFilter === 'none' && win.getComputedStyle(query('.skill-card'), '::before').borderTopWidth === '1px', 'mobile retains the polished glass without large backdrop filters');
       const glassReady = doc.querySelectorAll('[data-glass-ready]').length;
+      window.diagnostics = {webgl2, glassReady, homeCanvases: doc.querySelectorAll('canvas').length};
+      query('.suggestions button').click();
+      await waitFor(() => query('.search-glass input').value === '找技能' && cards().length === 1, 'suggested search');
+      query('.category-tabs [role=radio]:nth-of-type(4)').click();
+      await waitFor(() => cards().length === 1 && query('.category-tabs [role=radio]:nth-of-type(4)').getAttribute('aria-checked') === 'true', 'intro category');
+      frame.style.height = '600px';
+      query('.skill-card').scrollIntoView({block: 'center'});
+      const cardY = query('.skill-card').getBoundingClientRect().top;
+      assert(win.scrollY > 0, 'open a Skill from a scrolled mobile catalog');
+      await navigate(() => clickPath('/skills/find-buct-skill/'), '/skills/find-buct-skill/');
+      assert(transitionLog.some(entry => entry.phase === 'before-preparation' && entry.card && entry.cardName === 'skill-open' && entry.path === '/'), 'tapping a Skill card marks the tapped card for the shared-element transition');
+      assert(transitionLog.some(entry => entry.phase === 'after-swap' && entry.detail && entry.detailName === 'skill-open' && entry.path === '/skills/find-buct-skill/'), 'the detail heading joins the shared-element transition');
+      assert(Boolean(query('main[data-detail-enter]')), 'detail content plays the entrance animation after opening a Skill');
+      await navigate(() => query('.back-link').click(), '/');
+      assert(transitionLog.some(entry => entry.phase === 'before-preparation' && entry.detail && entry.detailName === 'skill-open'), 'the back link marks the detail heading for the reverse transition');
+      assert(transitionLog.some(entry => entry.phase === 'after-swap' && entry.card && entry.cardName === 'skill-open' && entry.path === '/'), 'the reverse transition marks the originating Skill card');
+      assert(!query('main[data-detail-enter]'), 'the catalog does not replay the detail entrance animation on return');
+      await waitFor(() => query('.search-glass input')?.value === '找技能' && cards().length === 1 && query('.category-tabs [role=radio]:nth-of-type(4)').getAttribute('aria-checked') === 'true', 'restored catalog filter');
+      assert(true, 'catalog to detail and back link retain the shell, search and category');
+      assert(Math.abs(query('.skill-card').getBoundingClientRect().top - cardY) <= 2, 'back link restores the card to its original viewport position');
+      await navigate(() => win.history.back(), '/skills/find-buct-skill/');
+      transitionLog.length = 0;
+      await navigate(() => win.history.back(), '/');
+      assert(transitionLog.some(entry => entry.phase === 'before-preparation' && entry.detail && entry.detailName === 'skill-open'), 'browser Back marks the detail heading for the reverse transition');
+      assert(transitionLog.some(entry => entry.phase === 'after-swap' && entry.card && entry.cardName === 'skill-open' && entry.path === '/'), 'browser Back returns to the originating Skill card');
+      await waitFor(() => cards().length === 1, 'restored catalog after browser Back');
+      assert(Math.abs(query('.skill-card').getBoundingClientRect().top - cardY) <= 2, 'browser Back restores the card to its original viewport position');
+      await navigate(() => win.history.forward(), '/skills/find-buct-skill/');
+      assert(doc.querySelector('.site-nav [aria-current]')?.getAttribute('href') === '/', 'browser Forward retains the shell and correct active navigation');
+      frame.style.height = '800px';
       stage = 1;
-      window.diagnostics = {webgl2, glassReady};
-      query('a[href="/skills/find-buct-skill/"]').click();
+      await testStage();
     } else if (stage === 1) {
       assert(doc.querySelector('h1').textContent === '查找并使用 BUCT Skill' && !query('#reference-checklist.md') && Boolean(query('.detail-main .prose')), 'real detail route and embedded skill text');
       assert(Boolean(query('.readme-panel')) && query('.readme-panel').textContent.includes('第一次接触 BUCT Skill Hub'), 'README is shown as the human introduction');
@@ -92,14 +175,12 @@ frame.onload = async () => {
       const command = query('.command-text').textContent;
       const installOrigin = expected.mode === 'preview' ? win.location.origin : expected.origin;
       assert(command === "npx skills@" + expected.cliVersion + " add '" + installOrigin + "' --skill find-buct-skill --agent universal --project --no-telemetry", 'copyable command uses the correct origin for ' + expected.mode);
-      assert(doc.querySelectorAll('.install-method[data-glass-host]').length === 3 && query('.install-target[data-glass-host]') && query('.reading-panel[data-glass-host]'), 'detail, target selector and all three install methods use glass');
+      assert(doc.querySelectorAll('.install-method[data-glass-surface]').length === 3 && query('.install-target[data-glass-surface]') && query('.reading-panel[data-glass-surface]') && !query('.reading-panel canvas'), 'detail, target selector and all three install methods use lightweight glass');
       if (window.diagnostics.webgl2) {
-        for (const selector of ['.detail-heading', '.install-target', '.install-method', '.install-zip']) {
-          const surface = query(selector);
-          surface.scrollIntoView({block: 'center'});
-          await waitFor(() => surface.hasAttribute('data-glass-ready'));
-          assert(true, 'detail surface renders through WebGL: ' + selector);
-        }
+        const button = query('.install-method .brand-button');
+        button.scrollIntoView({block: 'center'});
+        await waitFor(() => button.hasAttribute('data-glass-ready'));
+        assert(true, 'interactive copy button still renders through WebGL');
       }
       assert(doc.documentElement.scrollWidth <= win.innerWidth, 'mobile detail, including the command, has no horizontal overflow');
       const targetSelect = query('#install-target');
@@ -139,8 +220,10 @@ frame.onload = async () => {
       if (expected.mode === 'release') assert(copied[1].includes(expected.origin + zipLink.pathname), 'Agent install prompt carries the exact same release ZIP');
       else assert(!copied[1].includes(zipLink.pathname), 'preview prompt does not publish a loopback ZIP link');
       stage = 2;
-      win.location.href = '/skills/find-buct-skill/';
+      win.location.reload();
     } else if (stage === 2) {
+      initialHeader = query('header');
+      assert(Boolean(query('.detail-heading h1')), 'the detail URL also works with a full reload');
       const trigger = query('.plain-text-trigger');
       await waitFor(() => Boolean(query('.command-text')) && Boolean(trigger));
       trigger.focus();
@@ -152,20 +235,19 @@ frame.onload = async () => {
       await waitFor(() => doc.activeElement === trigger);
       assert(doc.activeElement === trigger, 'dialog restores keyboard focus');
       stage = 3;
-      win.location.href = '/skills/buct-skill-pr/';
+      await navigate(() => clickPath('/skills/buct-skill-pr/'), '/skills/buct-skill-pr/');
+      await testStage();
     } else if (stage === 3) {
       const permissions = query('.permission-summary'), install = query('.install-section');
       assert(permissions?.textContent.includes('公开 fork') && (permissions.compareDocumentPosition(install) & win.Node.DOCUMENT_POSITION_FOLLOWING), 'GitHub writes are disclosed before installation');
       assert(Boolean(query('.detail-install-context a[href="#skill-introduction"]') && query('#skill-introduction')), 'README is linked before installation');
       if (expected.mode === 'release') assert(query('.detail-labels').textContent.includes(expected.helper.review.approval ? '非独立审核' : '独立 PR 审核'), 'the actual kind of review is labeled before installation');
       stage = 4;
-      win.location.href = '/guide/';
+      await navigate(() => clickPath('/guide/#agent-discovery'), '/guide/');
+      assert(win.location.hash === '#agent-discovery' && query('.site-nav [aria-current]')?.getAttribute('href') === '/guide/', 'cross-page links preserve the anchor and update the persistent navigation');
+      await testStage();
     } else {
-      assert(Boolean(query('.info-page[data-glass-host] h1')), 'guide, contribution and privacy use glass reading panels: ' + win.location.pathname);
-      if (window.diagnostics.webgl2) {
-        await waitFor(() => query('.info-page[data-glass-ready]'));
-        assert(true, 'reading panel renders through WebGL: ' + win.location.pathname);
-      }
+      assert(Boolean(query('.info-page[data-glass-surface] h1')) && !query('.info-page > canvas'), 'guide, contribution and privacy use lightweight glass reading panels: ' + win.location.pathname);
       if (stage === 4) {
         const discovery = query('#agent-discovery');
         assert(Boolean(discovery?.querySelector('a[href="/skills/find-buct-skill/#install"]')), 'guide links to the installable finder');
@@ -189,11 +271,49 @@ frame.onload = async () => {
           assert(submission.textContent.includes('请走下方手动流程'), 'old helper still points script submissions to the manual flow');
         }
       }
-      if (++stage < 7) win.location.href = stage === 5 ? '/contribute/' : '/about/';
-      else report({checks, ...window.diagnostics});
+      if (++stage < 7) {
+        const path = stage === 5 ? '/contribute/' : '/about/';
+        await navigate(() => clickPath(path), path);
+        await testStage();
+      } else {
+        const realMatchMedia = win.matchMedia.bind(win);
+        win.matchMedia = (query) => query.includes('prefers-reduced-motion: reduce')
+          ? { matches: true, media: query, onchange: null, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent: () => false }
+          : realMatchMedia(query);
+        let sawReducedTransition = false;
+        const recordReduced = () => { if (query('.skill-card[data-skill-transition]')) sawReducedTransition = true; };
+        doc.addEventListener('astro:before-preparation', recordReduced);
+        await navigate(() => clickPath('/'), '/');
+        await waitFor(() => Boolean(query('.skill-card[data-skill-name="find-buct-skill"] .card-link')), 'catalog for reduced-motion check');
+        const reducedMain = query('main');
+        query('.skill-card[data-skill-name="find-buct-skill"] .card-link').click();
+        await waitFor(() => win.location.pathname === '/skills/find-buct-skill/' && query('main') !== reducedMain, 'reduced-motion detail route');
+        assert(!sawReducedTransition, 'prefers-reduced-motion disables the shared-element transition');
+        doc.removeEventListener('astro:before-preparation', recordReduced);
+        win.matchMedia = realMatchMedia;
+        if (expected.hasLicense) {
+          await navigate(() => clickPath('/skills/buct-auth/'), '/skills/buct-auth/');
+          const license = query('[id="reference-license.txt"]');
+          assert(Boolean(license), 'license reference has a stable anchor');
+          const file = license.closest('details');
+          const summary = file.querySelector('summary');
+          assert(!file.open && summary.textContent.includes('许可证全文') && summary.textContent.includes('GPL-3.0-only') && !query('.reference-panel canvas'), 'the license is a collapsed, clearly labeled lightweight row by default');
+          summary.click();
+          assert(file.open && license.querySelector('pre').textContent.includes('GNU GENERAL PUBLIC LICENSE') && license.querySelector('pre').textContent.includes('END OF TERMS AND CONDITIONS'), 'expanding the row exposes the full license');
+          assert(doc.documentElement.scrollWidth <= win.innerWidth && license.querySelector('pre').scrollWidth <= license.querySelector('pre').clientWidth, 'expanded license text wraps at 320px');
+          summary.click();
+          assert(!file.open, 'the license can be collapsed again');
+          query('.facts a[href="#reference-license.txt"]').click();
+          await waitFor(() => file.open && win.location.hash === '#reference-license.txt', 'license link in source and review');
+          assert(true, 'the license link in source and review opens the matching reference');
+        }
+        await checkStaticNavigation();
+        report({checks, ...window.diagnostics});
+      }
     }
   } catch (error) { report({checks, error: String(error)}); }
 };
+frame.onload = () => (stage === 0 && !initialHeader || stage === 2) ? testStage() : report({checks, error: 'unexpected document reload'});
 frame.src = '/';
 </script>'''
 
@@ -209,6 +329,7 @@ def main():
     assert manifest['mode'] != 'release' or project['origin'], 'Release needs a configured origin'
     page = PAGE.replace('__BUCT_EXPECTED__', json.dumps({
         'mode': manifest['mode'], 'origin': project['origin'], 'cliVersion': project['cliVersion'], 'count': len(manifest['skills']),
+        'hasLicense': any(row['name'] == 'buct-auth' for row in manifest['skills']),
         'helper': next(row for row in manifest['skills'] if row['name'] == 'buct-skill-pr'),
     }).replace('<', '\\u003c'))
     result, done = {}, Event()

@@ -1,4 +1,5 @@
 ---
+import { ClientRouter } from 'astro:transitions';
 import '../styles/site.css';
 import { GlassSurface } from '../components/GlassSurface';
 import { Icon } from '../components/Icon';
@@ -30,14 +31,15 @@ const links = [{ label: '广场', path: '/', key: 'catalog' }, { label: '使用�
     <meta name="description" content={description} />
     {catalog.mode === 'preview' && <meta name="robots" content="noindex, nofollow" />}
     <title>{title} · BUCT Skill Hub</title>
+    <ClientRouter fallback="swap" />
   </head>
   <body>
     <a href="#content" class="skip-link">跳到内容</a>
-    <header class="wrap site-header-wrap">
-      <GlassSurface client:load tone="chrome" className="site-header">
+    <header class="wrap site-header-wrap" transition:persist="site-header">
+      <GlassSurface tone="chrome" className="site-header">
         <div class="header-inner">
           <a class="wordmark" href={sitePath('/')} aria-label="BUCT Skill Hub 首页"><span class="site-mark"><Icon name="mark" /></span><span>BUCT <span class="wordmark-secondary">Skill Hub</span></span></a>
-          <nav class="site-nav" aria-label="主导航">{links.map(({ label, path, key }) => <a href={sitePath(path)} aria-current={key === active ? 'page' : undefined}>{label}</a>)}</nav>
+          <nav class="site-nav" aria-label="主导航">{links.map(({ label, path, key }) => <a href={sitePath(path)} data-section={key} data-astro-prefetch aria-current={key === active ? 'page' : undefined}>{label}</a>)}</nav>
           <div class="header-end">
             <button class="theme-toggle" id="theme-toggle" type="button" aria-label="切换到深色模式" aria-pressed="false">
               <Icon name="sun" className="theme-icon theme-icon-sun" />
@@ -48,9 +50,9 @@ const links = [{ label: '广场', path: '/', key: 'catalog' }, { label: '使用�
         </div>
       </GlassSurface>
     </header>
-    <main id="content" class="wrap"><slot /></main>
-    <footer class="wrap site-footer-wrap">
-      <GlassSurface client:visible tone="chrome" className="site-footer">
+    <main id="content" class="wrap" data-section={active}><slot /></main>
+    <footer class="wrap site-footer-wrap" transition:persist="site-footer">
+      <GlassSurface tone="chrome" className="site-footer">
         <div class="footer-inner"><div><strong>BUCT Skill Hub</strong><p>北化学生自发维护，非北京化工大学官方网站。</p></div><nav aria-label="页脚"><a href={sitePath('/about/')}>关于与隐私</a><a href={sitePath('/contribute/')}>参与建设 <span aria-hidden="true">↗</span></a></nav></div>
       </GlassSurface>
     </footer>
@@ -58,8 +60,6 @@ const links = [{ label: '广场', path: '/', key: 'catalog' }, { label: '使用�
       (() => {
         const key = 'buct-theme';
         const root = document.documentElement;
-        const toggle = document.getElementById('theme-toggle');
-        const meta = document.getElementById('theme-color');
         const media = window.matchMedia('(prefers-color-scheme: dark)');
         const stored = () => {
           try {
@@ -69,32 +69,200 @@ const links = [{ label: '广场', path: '/', key: 'catalog' }, { label: '使用�
             return null;
           }
         };
-        const refreshGlass = () => {
-          for (const host of document.querySelectorAll('[data-glass-host]')) host.dispatchEvent(new Event('glass-measure'));
+        const remember = (theme: 'light' | 'dark', doc: Document = document) => {
+          doc.documentElement.dataset.theme = theme;
+          doc.documentElement.style.colorScheme = theme;
+          doc.getElementById('theme-color')?.setAttribute('content', theme === 'dark' ? '#0f1318' : '#edf0f2');
         };
-        const apply = (theme, persist) => {
-          root.dataset.theme = theme;
-          root.style.colorScheme = theme;
-          meta?.setAttribute('content', theme === 'dark' ? '#0f1318' : '#edf0f2');
+        const theme = () => root.dataset.theme === 'dark' ? 'dark' : 'light';
+        const syncChrome = () => {
+          const toggle = document.getElementById('theme-toggle');
+          const dark = theme() === 'dark';
           if (toggle) {
-            toggle.setAttribute('aria-label', theme === 'dark' ? '切换到浅色模式' : '切换到深色模式');
-            toggle.setAttribute('aria-pressed', String(theme === 'dark'));
+            toggle.setAttribute('aria-label', dark ? '切换到浅色模式' : '切换到深色模式');
+            toggle.setAttribute('aria-pressed', String(dark));
           }
-          if (persist) {
-            try {
-              localStorage.setItem(key, theme);
-            } catch {}
+          const section = document.querySelector('main')?.dataset.section;
+          for (const link of document.querySelectorAll<HTMLElement>('.site-nav [data-section]')) {
+            if (link.dataset.section === section) link.setAttribute('aria-current', 'page');
+            else link.removeAttribute('aria-current');
           }
-          requestAnimationFrame(refreshGlass);
-          window.setTimeout(refreshGlass, 60);
         };
-        toggle?.addEventListener('click', () => {
-          apply(root.dataset.theme === 'dark' ? 'light' : 'dark', true);
+        document.getElementById('theme-toggle')?.addEventListener('click', () => {
+          const next = theme() === 'dark' ? 'light' : 'dark';
+          try { localStorage.setItem(key, next); } catch {}
+          remember(next);
+          syncChrome();
         });
         media.addEventListener('change', (event) => {
-          if (!stored()) apply(event.matches ? 'dark' : 'light', false);
+          if (!stored()) {
+            remember(event.matches ? 'dark' : 'light');
+            syncChrome();
+          }
         });
-        apply(root.dataset.theme === 'dark' ? 'dark' : 'light', false);
+        document.addEventListener('astro:before-swap', (event) => remember(theme(), event.newDocument));
+        document.addEventListener('astro:after-swap', syncChrome);
+        syncChrome();
+      })();
+    </script>
+    <script>
+      (() => {
+        const ATTR = 'data-skill-transition';
+        const CARD_ATTR = 'data-skill-name';
+        const RETURN_KEY = 'buct:skill-return';
+        const DETAIL_PATH = /\/skills\/[^/]+\/?$/;
+
+        type Direction = 'forward' | 'back';
+        type Pending = { name: string; source: 'card' | 'detail'; token: number };
+
+        let pending: Pending | null = null;
+        let transitionToken = 0;
+        let fallbackCleanup = false;
+
+        const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        const clearMarkers = () => {
+          for (const el of document.querySelectorAll(`[${ATTR}]`)) el.removeAttribute(ATTR);
+        };
+
+        const readReturn = (): { name: string; fromIndex: number; scrollX: number; scrollY: number } | null => {
+          try {
+            const value = JSON.parse(sessionStorage.getItem(RETURN_KEY) || 'null');
+            if (!value || typeof value.name !== 'string' || typeof value.fromIndex !== 'number') return null;
+            return {
+              name: value.name,
+              fromIndex: value.fromIndex,
+              scrollX: typeof value.scrollX === 'number' ? value.scrollX : 0,
+              scrollY: typeof value.scrollY === 'number' ? value.scrollY : 0
+            };
+          } catch {
+            return null;
+          }
+        };
+
+        const writeReturn = (name: string) => {
+          try {
+            const index = (window.history.state as { index?: number } | null)?.index;
+            sessionStorage.setItem(RETURN_KEY, JSON.stringify({
+              name,
+              fromIndex: typeof index === 'number' ? index : -1,
+              scrollX: window.scrollX,
+              scrollY: window.scrollY
+            }));
+          } catch {}
+        };
+
+        const skillFromPath = (pathname: string) => {
+          const match = /\/skills\/([^/]+)\/?$/.exec(pathname);
+          return match ? decodeURIComponent(match[1]) : null;
+        };
+
+        const isDetailPage = () => Boolean(document.querySelector('.detail-heading'));
+
+        document.addEventListener('astro:before-preparation', (event) => {
+          transitionToken += 1;
+          fallbackCleanup = false;
+          clearMarkers();
+          pending = null;
+          if (reduceMotion()) return;
+
+          const detailEvent = event as Event & {
+            direction?: Direction;
+            sourceElement?: Element | null;
+            to?: URL;
+            preventDefault?: () => void;
+          };
+          const direction = detailEvent.direction;
+          const source = detailEvent.sourceElement ?? null;
+          const toPath = detailEvent.to?.pathname ?? '';
+
+          // 详情页点击“返回 Skill 广场”是 forward 导航，这里按反向过渡处理。
+          if (direction === 'forward' && isDetailPage() && source?.closest?.('a.back-link')) {
+            const returned = readReturn();
+            const heading = document.querySelector('.detail-heading');
+            if (!returned || !heading) return;
+            heading.setAttribute(ATTR, '');
+            pending = { name: returned.name, source: 'detail', token: transitionToken };
+            return;
+          }
+
+          if (direction === 'back' && isDetailPage()) {
+            const returned = readReturn();
+            const heading = document.querySelector('.detail-heading');
+            if (!returned || !heading) return;
+            heading.setAttribute(ATTR, '');
+            pending = { name: returned.name, source: 'detail', token: transitionToken };
+            return;
+          }
+
+          if (direction === 'forward' && !isDetailPage()) {
+            const card = source?.closest?.('.skill-card') as HTMLElement | null;
+            if (!card) return;
+            const name = card.dataset.skillName || skillFromPath(toPath);
+            if (!name) return;
+            card.setAttribute(ATTR, '');
+            writeReturn(name);
+            pending = { name, source: 'card', token: transitionToken };
+          }
+        });
+
+        document.addEventListener('astro:before-swap', (event) => {
+          const swapEvent = event as Event & {
+            newDocument?: Document;
+            viewTransition?: { finished?: Promise<unknown> } | null;
+          };
+          const active = pending;
+          const newDocument = swapEvent.newDocument;
+          if (!active || !newDocument) return;
+
+          const target = active.source === 'card'
+            ? newDocument.querySelector('.detail-heading')
+            : newDocument.querySelector(`.skill-card[${CARD_ATTR}="${CSS.escape(active.name)}"]`);
+
+          if (!target) {
+            clearMarkers();
+            pending = null;
+            return;
+          }
+
+          target.setAttribute(ATTR, '');
+
+          const transition = swapEvent.viewTransition;
+          if (transition?.finished) {
+            transition.finished.catch(() => {}).finally(() => {
+              if (transitionToken === active.token) {
+                clearMarkers();
+                pending = null;
+              }
+            });
+          } else {
+            fallbackCleanup = true;
+          }
+        });
+
+        document.addEventListener('astro:after-swap', () => {
+          const enteredFromCard = pending?.source === 'card';
+          const returning = pending?.source === 'detail' ? readReturn() : null;
+          if (fallbackCleanup) {
+            fallbackCleanup = false;
+            pending = null;
+            clearMarkers();
+          }
+
+          if (returning && !DETAIL_PATH.test(window.location.pathname)) {
+            window.scrollTo(returning.scrollX, returning.scrollY);
+          }
+
+          const main = document.querySelector('main');
+          if (!main) return;
+          if (enteredFromCard && DETAIL_PATH.test(window.location.pathname)) {
+            main.setAttribute('data-detail-enter', '');
+            window.setTimeout(() => main.removeAttribute('data-detail-enter'), 900);
+          } else if (main.querySelector('.info-page')) {
+            main.setAttribute('data-page-enter', '');
+            window.setTimeout(() => main.removeAttribute('data-page-enter'), 700);
+          }
+        });
       })();
     </script>
   </body>

@@ -6,11 +6,19 @@ import { catalog, project, sitePath } from '../lib/catalog';
 import { getDiscoveryPrompt } from '../lib/install';
 const discoveryPrompt = getDiscoveryPrompt(project.origin);
 const finder = catalog.skills.find(({ name }) => name === 'find-buct-skill');
+const campusHub = catalog.skills.find(({ name }) => name === 'buct-hub');
+const campusAuth = catalog.skills.find(({ name }) => name === 'buct-auth');
 ---
 <Base title="使用指南" active="guide">
-  <GlassSurface client:load className="reading-panel info-page">
+  <GlassSurface className="reading-panel info-page">
     <article class="prose">
       <p class="eyebrow">GET STARTED</p><h1>使用指南</h1><p class="lead">找到需要的 Skill，选一种适合你的安装方式。</p>
+      {campusHub && <section class="guide-section" aria-labelledby="campus-skills-title">
+        <h2 id="campus-skills-title">北化基础 Skill</h2>
+        <p>查课表、作业、校园卡等，已知道平台时只安装对应 Skill；不确定选哪个，从 <a href={sitePath(`/skills/${campusHub.name}/`)}>北化校园能力导航</a>开始。</p>
+        <p>同系列共用一个 <code>buct</code> CLI，已有兼容版本可以复用。导入 Skill 不会要求登录；查询确需认证时再由本人登录{campusAuth && <>，见<a href={sitePath(`/skills/${campusAuth.name}/`)}>北化账号与会话</a></>}。</p>
+      </section>}
+
       <section class="guide-section" aria-labelledby="human-install-title">
         <h2 id="human-install-title">自己查找和安装</h2>
         <ol>

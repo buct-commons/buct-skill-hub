@@ -139,6 +139,25 @@ test('release filters unreviewed skills, checks version binding, and excludes re
   assert.deepEqual(revoked.index.skills, []);
 });
 
+test('GPL Skill keeps its license in the package and discloses campus and session permissions', (t) => {
+  const skill = fixture(t);
+  update(skill, (source) => source.replace('license: CC-BY-4.0', 'license: GPL-3.0-only').replace('permissions: read-only', 'permissions: campus-write'));
+  assert.throws(() => parseSkill(skill), /references\/license\.txt/u);
+  const license = Buffer.from('GNU GENERAL PUBLIC LICENSE\nVersion 3\nSynthetic fixture\n');
+  mkdirSync(join(skill, 'references'));
+  writeFileSync(join(skill, 'references/license.txt'), license);
+  const build = buildRegistry({ input: join(skill, '..'), mode: 'preview' });
+  const [row] = build.manifest.skills;
+  assert.equal(row.permissions, 'campus-write');
+  assert.equal(row.license, 'GPL-3.0-only');
+  assert.deepEqual(build.publicFiles.get(row.downloadZip.url), zip([
+    { path: 'SKILL.md', bytes: readFileSync(join(skill, 'SKILL.md')) },
+    { path: 'references/license.txt', bytes: license },
+  ]));
+  update(skill, (source) => source.replace('permissions: campus-write', 'permissions: account-session'));
+  assert.equal(parseSkill(skill).permissions, 'account-session');
+});
+
 test('metadata as a sequence, duplicate keys, and name mismatch are rejected', (t) => {
   const skill = fixture(t), original = readFileSync(join(skill, 'SKILL.md'), 'utf8');
   for (const [transform, message] of [[(s) => s.replace('permissions: read-only', 'permissions: [read-only]'), /string fields/u], [(s) => s.replace('version: ', 'category: intro\n  version: '), /invalid YAML/u], [(s) => s.replace('name: find-buct-skill', 'name: other'), /does not match/u]] as const satisfies readonly [(s: string) => string, RegExp][]) {

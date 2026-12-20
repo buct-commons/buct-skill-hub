@@ -8,6 +8,7 @@ export default defineConfig({
   srcDir: './web/src',
   publicDir: './web/.generated/public',
   integrations: [react()],
+  prefetch: { prefetchAll: false, defaultStrategy: 'hover' },
   vite: {
     plugins: [tailwind()],
     resolve: { alias: { '@': fileURLToPath(new URL('./web/src', import.meta.url)) } },

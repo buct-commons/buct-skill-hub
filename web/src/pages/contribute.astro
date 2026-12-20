@@ -12,13 +12,13 @@ const helperSource = supportsScripts
 const upstream = project.repository ? `https://github.com/${project.repository}` : null;
 ---
 <Base title="投稿一个 Skill" active="contribute">
-  <GlassSurface client:load className="reading-panel info-page">
+  <GlassSurface className="reading-panel info-page">
     <article class="prose">
       <p class="eyebrow">CONTRIBUTE</p><h1>分享一个 Skill</h1><p class="lead">分享一个你有权公开的 Skill。提交 PR 不等于已审核或发布。</p>
       <section class="guide-section" aria-labelledby="contribute-agent">
         <h2 id="contribute-agent">让 Agent 帮你投稿</h2>
         {helper && helperPath ? <ol>
-          <li><a href={helperPath}>查看并安装投稿 Skill（v{helper.version}）</a>{helperSource && <>，也可以先检查<a href={helperSource}>固定版本源码</a></>}。</li>
+          <li><a href={helperPath}>查看并安装投稿 Skill（v{helper.version}）</a>{helperSource && <>，也可以先检查<a href={helperSource} data-astro-reload>固定版本源码</a></>}。</li>
           <li>把准备好的单个 Skill 目录交给 Agent，明确要新增还是更新。先确认来源、许可和版本，再核对差异及目标仓库。</li>
           <li>确认公开内容后，由 Agent 推送到你的公开 fork 并开 PR。推送时文件和提交信息就会公开，不是等合并才公开。</li>
         </ol> : <p>当前目录没有可安装的投稿辅助 Skill，请走下面的手动流程。</p>}
