@@ -1,13 +1,9 @@
-import { useLayoutEffect, useMemo, useState } from 'react';
-import { GlassInput } from '../vendor/liquid-glass/glass-input';
-import { GlassSurface } from './GlassSurface';
-import { GlassTabs } from '../vendor/liquid-glass/glass-tabs';
-import { GlassButton } from '../vendor/liquid-glass/glass-button';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from './Icon';
 import type { CatalogItem } from '../../../scripts/build-registry.ts';
 
 type ListItem = Pick<CatalogItem, 'name' | 'title' | 'description' | 'category' | 'aliases' | 'version' | 'review'> & { readmeText: string };
-const labels = { all: '全部', research: '学业科研', campus: '校园办事', intro: '入门指南' } as const;
+const labels = { all: '全部', campus: '校园办事', research: '学业科研', intro: '入门指南' } as const;
 const icons = { research: 'document', campus: 'compass', intro: 'spark' } as const;
 type Filter = keyof typeof labels;
 const options = Object.entries(labels).map(([value, label]) => ({ value: value as Filter, label }));
@@ -18,8 +14,12 @@ let lastFilters = emptyFilters;
 
 export function Catalog({ skills, preview, base }: { skills: ListItem[]; preview: boolean; base: string }) {
   const [filters, setFilters] = useState(emptyFilters);
+  const root = useRef<HTMLElement | null>(null);
   const { query, selected } = filters;
-  useLayoutEffect(() => setFilters(lastFilters), []);
+  useLayoutEffect(() => {
+    setFilters(lastFilters);
+    root.current?.setAttribute('data-hydrated', '');
+  }, []);
   const changeFilters = (next: typeof filters) => {
     lastFilters = next;
     setFilters(next);
@@ -28,36 +28,51 @@ export function Catalog({ skills, preview, base }: { skills: ListItem[]; preview
   const terms = clean(query).split(/\s+/u).filter(Boolean);
   const results = index.filter(({ skill, terms: text }) => (selected === 'all' || skill.category === selected) && terms.every((word) => text.includes(word)));
   const reset = () => changeFilters(emptyFilters);
-  return <>
-    <section className="hero-stage" aria-labelledby="hero-title">
-      <GlassSurface tone="hero" className="hero">
-        <Icon name="mark" className="hero-mark" />
-        <div className="hero-copy">
-          <p className="eyebrow">BUCT COMMUNITY</p>
-          <h1 id="hero-title">北化 Skill 广场</h1>
-          <p>发现、安装和分享北化社区的 Agent Skill。</p>
-        </div>
-        <div className="catalog-search">
-          <GlassInput type="search" name="q" value={query} onValueChange={(query) => changeFilters({ query, selected })} aria-label="搜索 Skill" placeholder="搜索 Skill 名称、用途或关键词" clearLabel="清空搜索" start={<Icon name="search" />} autoComplete="off" size="lg" className="w-full search-glass" />
-          <div className="suggestions" aria-label="搜索建议"><span>试试</span>{['找技能', '投稿', '安装'].map((word) => <button type="button" onClick={() => changeFilters({ query: word, selected: 'all' })} key={word}>{word}</button>)}</div>
-        </div>
-        <div className="hero-actions">
-          <GlassButton asChild size="sm" pull={false} icon={<Icon name="spark" />}><a href={`${base}/guide/#agent-discovery`}>请 Agent 找技能</a></GlassButton>
-          <GlassButton asChild size="sm" pull={false} icon={<Icon name="arrow" />}><a href={`${base}/contribute/`}>分享我的 Skill</a></GlassButton>
-        </div>
-      </GlassSurface>
-    </section>
-    <section className="directory" aria-labelledby="directory-title">
-      <div className="directory-heading"><div><p className="eyebrow">THE COLLECTION</p><h2 id="directory-title">浏览技能 <span className="count" aria-live="polite" aria-label={`${results.length} 个结果`}>{String(results.length).padStart(2, '0')}</span></h2></div>
-        <GlassTabs aria-label="Skill 分类" size="sm" options={options} value={selected} onValueChange={(selected) => changeFilters({ query, selected })} highlightClassName="bg-white dark:bg-neutral-700" className="category-tabs" />
+  return (
+    <section className="catalog-page" aria-labelledby="directory-title" ref={root}>
+      <div className="page-intro">
+        <h1 id="directory-title">全部 Skill</h1>
+        <p>发现北化社区维护的 Agent Skill <span aria-hidden="true">·</span> <span className="result-count" aria-live="polite">共 {results.length} 个</span></p>
       </div>
-      {results.length ? <div className="skill-grid">{results.map(({ skill }) => <article className="skill-article" key={skill.name}>
-        <GlassSurface tone="card" className="skill-card" data-skill-name={skill.name}>
-          <div className="card-top"><span className={`skill-icon ${skill.category}`}><Icon name={icons[skill.category]} /></span><span className="pill">{labels[skill.category]}</span></div>
-          <h3><a className="card-link" data-astro-prefetch="hover" href={`${base}/skills/${skill.name}/`}>{skill.title}</a></h3><p>{skill.description}</p>
-          <div className="card-footer"><span><i aria-hidden="true" /> {preview ? '预览内容' : skill.review ? (skill.review.approval ? '维护者自审' : '社区已审核') : '未审核'} · v{skill.version}</span><span className="card-arrow" aria-hidden="true"><Icon name="arrow" /></span></div>
-        </GlassSurface>
-      </article>)}</div> : <GlassSurface className="empty-card"><h3>{skills.length ? '没有找到匹配的 Skill' : '暂无可安装的 Skill'}</h3><p>{skills.length ? '换个关键词，或者浏览全部分类。' : '目录仍然可以访问，当前没有对外分发的条目。'}</p>{skills.length > 0 && <GlassButton className="plain-glass-button" size="md" onClick={reset}>查看全部技能</GlassButton>}</GlassSurface>}
+      <div className="catalog-toolbar">
+        <div className="category-tabs" role="group" aria-label="Skill 分类">
+          {options.map(({ value, label }) => (
+            <button key={value} type="button" data-category={value} aria-pressed={selected === value} onClick={() => changeFilters({ query, selected: value })}>{label}</button>
+          ))}
+        </div>
+        <a className="button button-secondary" href={`${base}/guide/#agent-discovery`} data-astro-prefetch>请 Agent 找技能 <span aria-hidden="true">→</span></a>
+      </div>
+      <div className="catalog-search" role="search">
+        <label className="sr-only" htmlFor="skill-search">搜索 Skill</label>
+        <Icon name="search" />
+        <input id="skill-search" name="q" type="search" value={query} onChange={(event) => changeFilters({ query: event.target.value, selected })} placeholder="搜索 Skill 名称、用途或关键词" autoComplete="off" />
+      </div>
+      {results.length ? (
+        <section className="skill-list" aria-label="Skill 列表">
+          {results.map(({ skill }) => {
+            const status = preview ? '开发预览' : skill.review ? (skill.review.approval ? '维护者自审' : '社区已审核') : '未审核';
+            return (
+              <article className="skill-row" data-skill-name={skill.name} key={skill.name}>
+                <span className={`skill-icon ${skill.category}`} aria-hidden="true"><Icon name={icons[skill.category]} /></span>
+                <div className="skill-copy">
+                  <div className="skill-title-line">
+                    <h2 className="skill-title-wrap"><a className="skill-title" data-astro-prefetch="hover" href={`${base}/skills/${skill.name}/`}>{skill.title}</a></h2>
+                    <span className="tag">{labels[skill.category]}</span>
+                  </div>
+                  <p className="skill-description">{skill.description}</p>
+                </div>
+                <span className="skill-meta">{status} · v{skill.version}</span>
+              </article>
+            );
+          })}
+        </section>
+      ) : (
+        <section className="empty-state" id="empty" aria-live="polite">
+          <h2>{skills.length ? '没有找到匹配的 Skill' : '暂无可安装的 Skill'}</h2>
+          <p>{skills.length ? '换个关键词，或者浏览全部分类。' : '目录仍然可以访问，当前没有对外分发的条目。'}</p>
+          {skills.length > 0 && <button type="button" className="button button-secondary" onClick={reset}>查看全部技能</button>}
+        </section>
+      )}
     </section>
-  </>;
+  );
 }

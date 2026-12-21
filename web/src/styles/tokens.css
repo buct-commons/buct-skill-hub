@@ -1,0 +1,37 @@
+/* BUCT Skill Hub — visual tokens. See DESIGN.md. */
+:root {
+  color-scheme: light;
+  --canvas: #f6f7f8;
+  --paper: #ffffff;
+  --ink: #242a2f;
+  --muted: #606b72;
+  --dark: #3d5360;
+  --dark-hover: #2e424c;
+  --on-dark: #ffffff;
+  --mid: #dfe6ea;
+  --light: #edf0f2;
+  --light2: #e7ebee;
+  --line: #d8e0e4;
+  --control: #7c8d95;
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --container: 1280px;
+  --radius-control: 6px;
+  --radius-card: 12px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #11171b;
+  --paper: #1b2328;
+  --ink: #edf1f3;
+  --muted: #a4b0b6;
+  --dark: #9babb4;
+  --dark-hover: #bcc7cd;
+  --on-dark: #172027;
+  --mid: #2b3b44;
+  --light: #202c33;
+  --light2: #26353d;
+  --line: #3c4a52;
+  --control: #83949d;
+}

@@ -1,6 +1,5 @@
 ---
 import Base from '../layouts/Base.astro';
-import { GlassSurface } from '../components/GlassSurface';
 import { AgentDiscovery } from '../components/AgentDiscovery';
 import { catalog, project, sitePath } from '../lib/catalog';
 import { getDiscoveryPrompt } from '../lib/install';
@@ -10,9 +9,9 @@ const campusHub = catalog.skills.find(({ name }) => name === 'buct-hub');
 const campusAuth = catalog.skills.find(({ name }) => name === 'buct-auth');
 ---
 <Base title="使用指南" active="guide">
-  <GlassSurface className="reading-panel info-page">
+  <div class="reading-panel info-page">
     <article class="prose">
-      <p class="eyebrow">GET STARTED</p><h1>使用指南</h1><p class="lead">找到需要的 Skill，选一种适合你的安装方式。</p>
+      <h1>使用指南</h1><p class="lead">找到需要的 Skill，选一种适合你的安装方式。</p>
       {campusHub && <section class="guide-section" aria-labelledby="campus-skills-title">
         <h2 id="campus-skills-title">北化基础 Skill</h2>
         <p>查课表、作业、校园卡等，已知道平台时只安装对应 Skill；不确定选哪个，从 <a href={sitePath(`/skills/${campusHub.name}/`)}>北化校园能力导航</a>开始。</p>
@@ -36,5 +35,5 @@ const campusAuth = catalog.skills.find(({ name }) => name === 'buct-auth');
         {finder && <p>经常需要找技能，也可以先打开 <a href={sitePath(`/skills/${finder.name}/#install`)}>查找并使用 BUCT Skill（v{finder.version}）</a>，把查找能力装进项目。查找助手从 v1.3.0 起说明如何核验并安装带脚本的包，以及何时安装外部 CLI。</p>}
       </section>
     </article>
-  </GlassSurface>
+  </div>
 </Base>

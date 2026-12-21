@@ -1,3 +1,5 @@
+> **历史原型，已废弃。** 当前视觉规范见 [根目录 DESIGN.md](../../DESIGN.md)（雾蓝灰 + 目录/详情布局）。以下内容只保留作历史记录，不参与构建，也不是现行界面要求。
+
 # BUCT Skill Hub · Liquid Glass UI 设计稿
 
 可点击原型，使用静态 HTML/CSS/JS。这里的玻璃外观是 CSS 设计近似；没有导入 Liquid Glass UI 源码，没有 WebGL 折射，也没有实现分发、投稿或安装。示例不代表已审核或可用的正式 Skill。

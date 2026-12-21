@@ -8,12 +8,12 @@
 - 审核方式：项目所有者明确授权，两个初始发布版本均记录为维护者自审（`approval.kind = "maintainer-self-review"`），不是独立 GitHub PR 审核；后续 Skill 变更仍需独立审核。
 - 已核对：`npm run validate`、`npm test`（21 项）、`npm run build:release`、`node scripts/check-dist.ts --release`、`node scripts/check-promotion.ts --origin https://skill.buct.dev`、生产 HTTP 类型/CORS/缓存/404 检查，以及 `skills@1.11.0` 从生产索引安装并核对摘要；`universal`、`claude-code`、`qoder-cn` 的安装路径实测通过，安装目录只包含 `SKILL.md`，不含 `README.md`。
 - 已实测从生产环境用 `skills@1.11.0` 安装 `buct-skill-pr@1.0.0` 到 `.agents/skills/buct-skill-pr/SKILL.md`，元数据与摘要一致，未安装 `README.md`；「投稿」页同时链接 `/skills/buct-skill-pr/` 和固定提交 `ff5c345df23cd8292e4c610aa51dce797051bfb5/skills/buct-skill-pr`。
-- 已上线浅色/深色主题切换：首次绘制前应用保存或系统偏好，`localStorage` 跨页面持久化，同步更新玻璃光学、`color-scheme` 和 `theme-color`；浏览器冒烟测试覆盖主题切换、跨页持久化及 WebGL 玻璃保持可用。
+- 已上线浅色/深色主题切换：首次绘制前应用保存或系统偏好，`localStorage` 跨页面持久化，同步更新 `color-scheme` 和 `theme-color`；浏览器冒烟测试覆盖主题切换与跨页持久化。
 - 已提供 `/.well-known/agent-skills/search-index.json`、`/robots.txt`、`/sitemap.xml`、`/llms.txt`；安装面板支持通用 `.agents/skills/` 及常用国内 Agent 的专用目录。
 
 ## 本地证据
 
-预览构建后运行 `node scripts/check-dist.ts`，正式构建加 `--release`，检查页面、包、索引和摘要。运行 `python3 tests/browser-smoke.py --dist <产物目录>` 验证搜索、分类、移动端、安装与复制。默认使用 Firefox；也可用 `BUCT_CHROME` 指定支持 WebGL2 的 Chromium 路径，此时冒烟测试会要求真实玻璃折射可用。预览命令应指向回环地址，正式命令应指向配置的公开站点。
+预览构建后运行 `node scripts/check-dist.ts`，正式构建加 `--release`，检查页面、包、索引和摘要。运行 `python3 tests/browser-smoke.py --dist <产物目录>` 验证搜索、分类、移动端、安装与复制。默认使用 Firefox；也可用 `BUCT_CHROME` 指定 Chromium 路径，冒烟测试不要求 WebGL。预览命令应指向回环地址，正式命令应指向配置的公开站点。
 
 启动只监听回环的静态服务器后，用 `node scripts/check-http.ts http://127.0.0.1:8766 --local` 验证 HTTP。另在空项目由用户交互确认安装正式 Skill，不启用全局或静默安装。
 
