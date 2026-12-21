@@ -24,12 +24,11 @@
 │   └── find-buct-skill/         # 目录查找与安装引导 Skill
 ├── web/
 │   └── src/
-│       ├── components/          # Catalog、InstallPanel、GlassSurface 等组件
+│       ├── components/          # Catalog、InstallPanel、CopyButton 等组件
 │       ├── layouts/             # Base.astro：页面骨架、主题与元数据
 │       ├── lib/                 # catalog / install 等前端逻辑
 │       ├── pages/               # Astro 页面、详情页与 robots/sitemap/llms 输出
-│       ├── styles/              # site.css
-│       ├── vendor/              # 内置 Liquid Glass 源码与许可
+│       ├── styles/              # tokens.css、site.css
 │       └── assets/              # 静态视觉资源
 ├── scripts/                     # 可信校验、构建、审核与发布检查工具
 │   ├── validate.ts              # Skill 目录与元数据校验
@@ -47,9 +46,9 @@
 │   ├── reviews.json             # name + version + 内容摘要的审核记录
 │   └── revocations.json         # 撤销清单
 ├── docs/                        # 规范、Agent 兼容性、安全边界与运维手册
-├── design/liquid-glass/         # 视觉原型与参考实现
+├── design/liquid-glass/         # 历史视觉原型（已废弃，不参与构建）
 ├── .github/workflows/           # PR 可信审核、release-candidate 工作流
-├── README.md / SPEC.md          # 项目说明与技术契约
+├── README.md / SPEC.md / DESIGN.md # 项目说明、技术契约与视觉规范
 ├── package.json / package-lock.json / .nvmrc
 ├── astro.config.mjs / tsconfig.json / vercel.json
 └── skills.sh.json               # skills.sh 发现配置
@@ -73,10 +72,11 @@ python3 tests/browser-smoke.py --dist dist
 npm run preview -- --host 127.0.0.1
 ```
 
-发布检查使用 `node scripts/verify-reviews.ts`、`node scripts/check-promotion.ts ...`（参数见 [docs/runbook.md](docs/runbook.md)）。浏览器冒烟默认 Firefox；也可用 `BUCT_CHROME` 指定支持 WebGL2 的 Chromium。预览产物未经正式审核，不可上传到生产托管。
+发布检查使用 `node scripts/verify-reviews.ts`、`node scripts/check-promotion.ts ...`（参数见 [docs/runbook.md](docs/runbook.md)）。浏览器冒烟默认 Firefox；也可用 `BUCT_CHROME` 指定 Chromium，不要求 WebGL。预览产物未经正式审核，不可上传到生产托管。
 
 ## 硬性规则
 
+- UI 设计以根目录 `DESIGN.md` 为唯一视觉基准：雾蓝灰单色 token、平面表面、目录列表 / 详情侧栏。不要重新引入液态玻璃、WebGL、北化蓝大标题或场景卡；不要使用校徽或官方标识。
 - 任何 Skill 内容变化（包括 `README.md`、`references/`、`scripts/` 或脚本执行位）都会改变摘要，必须提升 SemVer 并重新审核，不得复用已发布的 `name + version`。
 - Skill 目录只允许 UTF-8 普通文件：`SKILL.md`、可选 `README.md`、`references/`、`scripts/`；总量不超过 2 MiB / 128 个文件，`README.md` 不超过 16 KiB。拒绝隐藏文件、二进制、符号链接和越界路径；只有 `scripts/` 下的文件可以带执行位。
 - `release/reviews.json` 只能记录真实审核。`reviewedAt` 必须来自被采用的 GitHub 审核记录的 `submitted_at`；不得伪造或由 PR 创建/合并时间推算。`maintainer-self-review` 仅限构建器中已明确授权的固定条目、版本、摘要和维护者。

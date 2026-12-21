@@ -1,15 +1,16 @@
-import { useState, type RefObject } from 'react';
-import { GlassButton } from '../vendor/liquid-glass/glass-button';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Icon } from './Icon';
 
-export function CopyButton({ label, value, text, primary = false }: { label: string; value: string; text: RefObject<HTMLPreElement | null>; primary?: boolean }) {
+export function CopyButton({ label, value, text, primary = false, className = '' }: { label: string; value: string; text?: RefObject<HTMLPreElement | null>; primary?: boolean; className?: string }) {
   const [status, setStatus] = useState('');
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => { buttonRef.current?.setAttribute('data-hydrated', ''); }, []);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(value);
       setStatus(`${label}已复制。`);
     } catch {
-      const node = text.current;
+      const node = text?.current;
       if (node) {
         const details = node.closest('details');
         if (details) details.open = true;
@@ -23,8 +24,12 @@ export function CopyButton({ label, value, text, primary = false }: { label: str
       setStatus(`无法访问剪贴板，请手动复制${label}。`);
     }
   };
-  return <div className="method-action">
-    <GlassButton material={primary ? 'tinted' : 'clear'} className={primary ? 'brand-button' : 'prompt-button'} pull={false} icon={<Icon name="copy" />} onClick={copy}>复制{label}</GlassButton>
-    <p className="copy-feedback" role="status">{status}</p>
-  </div>;
+  return (
+    <div className="copy-action">
+      <button ref={buttonRef} type="button" className={`button ${primary ? 'button-primary' : 'button-secondary'} ${className}`.trim()} onClick={copy}>
+        <Icon name="copy" />复制{label}
+      </button>
+      <p className="copy-feedback" role="status">{status}</p>
+    </div>
+  );
 }

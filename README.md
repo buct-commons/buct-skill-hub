@@ -4,7 +4,7 @@
 
 北化学生自发维护的非官方社区项目，不代表北京化工大学。不接入校内账号、系统或数据。
 
-这是可离线构建的 Astro 静态 Skill 广场，站点地址为 `https://skill.buct.dev`。页面使用 Liquid Glass 组件与 WebGL，无 WebGL 时回退到 CSS；浅色和深色主题都使用纯色底，不使用校徽或官网标识。
+这是可离线构建的 Astro 静态 Skill 广场，站点地址为 `https://skill.buct.dev`。页面采用雾蓝灰单色系的平面界面，支持浅色/深色主题，不使用校徽或官网标识。视觉规范见 [DESIGN.md](DESIGN.md)。
 
 - **自己安装**：打开 Skill 详情、选目标 Agent，复制终端命令，或下载 ZIP、核对 SHA-256 后手动解压。
 - **让 Agent 查找和安装**：使用指南提供查找提示词；详情页提供指定版本的安装提示词。也可安装 `find-buct-skill` 作为常用入口。客户端实际加载以实测与客户端文档为准。
@@ -33,4 +33,4 @@ npm run preview -- --host 127.0.0.1
 - [docs/runbook.md](docs/runbook.md)：验证、上线门槛、备份和撤销。
 - [docs/security.md](docs/security.md)：风险边界与报告流程。
 
-仓库级许可和维护者待确认；Skill 资产各自声明许可。第三方 Liquid Glass UI MIT 许可证见 `web/src/vendor/liquid-glass/LICENSE`。
+仓库级许可和维护者待确认；Skill 资产各自声明许可。

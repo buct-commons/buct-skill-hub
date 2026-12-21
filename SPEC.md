@@ -1,13 +1,13 @@
 # BUCT Skill Hub v0.1 技术契约
 
-- **应用**：Astro 静态输出。页首、页脚、首页主视觉、目录、详情和文字信息页通过 `GlassSurface` 使用真实 `GlassCard`，搜索、分类、按钮和弹窗使用对应的 Liquid Glass 组件。默认浅色透光背景、较高覆色的阅读面与深色文字；支持浅色/深色主题，首次绘制前应用已保存选择或系统偏好，切换时同步更新玻璃光学、`color-scheme` 和 `theme-color`，并用 `localStorage` 记住选择。BUCT 主题色只作点缀；没有 WebGL2 时保留 CSS 磨砂与静态 HTML；不使用校徽或官方视觉标识。
+- **应用**：Astro 静态输出。界面以 [DESIGN.md](DESIGN.md) 为唯一视觉基准：雾蓝灰语义变量、平面表面、浅色和深色主题。首次绘制前应用已保存选择或系统偏好，切换时同步更新 `color-scheme` 和 `theme-color`，并用 `localStorage` 记住选择。目录由参考站式列表、分类和搜索组成，详情为正文与安装侧栏；搜索、安装和弹窗使用 React 交互岛，静态 HTML 不依赖 WebGL；不使用校徽或官方视觉标识。
 - **详情安装**：提供单独复制安装命令、Agent 安装提示词、Agent 目标选择和下载 ZIP。默认使用 `--agent universal` 写入项目级 `.agents/skills/`；对不读取该目录的常用 Agent（Claude Code、Trae、Qwen Code、通义灵码、CodeBuddy、iFlow CLI、Qoder 等）提供对应 `--agent` 目标和目录，详见 `docs/agent-compatibility.md`。固定版本 CLI 只选择指定 Skill，并使用项目级范围，不带跳过确认的参数。正式构建只使用配置的 HTTPS 根 origin；开发预览只在本机回环根路径生成 CLI 命令。提示词要求确认目标与来源、核对摘要且不覆盖现有安装；无法连同一站点时可用用户提供的 ZIP。
-- **依赖**：Node `24.24.0`，npm `11.21.3`，以根 `package-lock.json` 为准。Liquid Glass 执行版本、文件及 MIT 许可见 `web/src/vendor/README.md`。站点不从 CDN 取字体、图片或组件脚本。
+- **依赖**：Node `24.24.0`，npm `11.21.3`，以根 `package-lock.json` 为准。站点不从 CDN 取字体、图片或组件脚本，运行时不依赖第三方 UI 组件或 WebGL。
 - **源资产**：每个 `skills/<name>/` 含 `SKILL.md`，可选 `README.md`、`references/` 和 `scripts/`；均为 UTF-8 普通文件。README 是人类介绍和目录搜索材料（不超过 16 KiB，标题、导语、至少一个二级标题），计入审核摘要，不进入安装包。总量 2 MiB/128 文件上限。校验器接受受限名称、稳定 SemVer、受限权限披露（`read-only` 或 `github-pr`）和字符串元数据。`title`、`aliases`、`example` 只用于展示；不改标准前置字段。原始 HTML 丢弃，渲染用标签白名单；不会自动加载投稿内的远程资源。
 - **脚本和依赖**：允许 `scripts/` 中提交可执行源码，执行位绑定审核摘要；Hub 及 CI 不执行投稿脚本。外部 CLI 由作者独立分发；`compatibility` 展示简要运行要求，安装与验证说明写在 `SKILL.md` 或其链接的参考文档，不由 Hub 下载和执行。
 - **构建产物**：`scripts/build-registry.ts` 从同一条记录生成 Astro 页面、`.well-known/agent-skills/index.json`、`.well-known/agent-skills/search-index.json` 和 `release-manifest.json`。发现索引为 Discovery v0.2.0 兼容格式；搜索索引包含 `name`、`title`、`description`、`aliases`、`category`、`version`、详情页路径和 `readme` 原文。包按实际字节寻址并用 SHA-256 核对；存在 `references/` 或 `scripts/` 文件时分发 ZIP，否则 CLI 可取 `SKILL.md`。所有条目都提供手动 ZIP。ZIP 固定顺序与日期，文件权限归一为 `0644` 或 `0755`。`npm run build` 生成标记 noindex 的预览；`npm run build:release` 排除未审核内容。
 - **投稿与信任**：`buct-skill-pr` 作为 `intro` 分类的正式 Skill 发布在 `skills/buct-skill-pr/`，用户可从目录发现、查看和安装，详情页以 `github-pr` 披露其权限边界：仅在用户明确确认后向 GitHub 推送分支并创建 PR，不自动合并或发布，也不是运行沙箱。`release/project.json` 仍固定投稿工具源 commit（`contributorRef`）；「投稿」页同时链接目录详情与固定版本源码。上游 CI 用 base 的代码，只从 head 读取 Git 对象数据，不执行投稿。CLI 校验和关键词初筛不能证明指令安全。项目所有者明确授权的历史版本和本次脚本包升级的两个内置助手版本，使用 `approval.kind = "maintainer-self-review"` 记录，不冒充独立 GitHub PR 审核。例外严格绑定 Skill、版本、内容摘要和维护者；其他条目及版本仍须经独立 PR 审核。
 - **发布**：保护 `main`；审核记录绑定版本、内容树摘要、PR 和 GitHub 审核提交时间。release-candidate 工作流再次核对公开 PR 的实际审核、提交历史和内容，再生成候选；不自动部署。紧急撤销通过 `release/revocations.json`，过滤条目及对应公开包。
 - **兼容证据**：2026-12-20 已从 `https://skill.buct.dev` 用 `skills@1.11.0` 项目级安装 `find-buct-skill@1.2.0`；实测 `universal` 写入 `.agents/skills/`、`claude-code` 写入 `.claude/skills/`、`qoder-cn` 写入 `.qoder/skills/`，安装目录只含 `SKILL.md`（`README.md` 不进入安装包），摘要与发现索引一致；不等同于真实校园网可达或其它 Agent 兼容。
-- **浏览器与下架证据**：无 WebGL2 的 Firefox 通过搜索、分类、窄屏、详情和安装弹窗测试；软件 WebGL2 Chromium 确认卡片和弹窗启用真实折射且无页面错误。隔离仓库构建带夹具审核的发布后，撤销最后一个 Skill，验证旧详情、旧 ZIP 均不在新产物内。
+- **浏览器与下架证据**：浏览器冒烟验证目录搜索与分类、浅深色主题及跨页保持、窄屏、详情返回恢复、安装对象切换、复制、弹窗与无脚本降级；不要求 WebGL。隔离仓库构建带夹具审核的发布后，撤销最后一个 Skill，验证旧详情、旧 ZIP 均不在新产物内。
 - **外部待办**：独立审核人与正式发布审核、两种校园网络和不同时段的实装、托管与备份机制、安全联系人。预览内容不代表学校官方制度。

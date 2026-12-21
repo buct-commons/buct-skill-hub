@@ -1,6 +1,5 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { GlassSurface } from '../../components/GlassSurface';
 import { InstallPanel } from '../../components/InstallPanel';
 import { Icon } from '../../components/Icon';
 import { catalog, categoryIcons, categoryLabels, project, sitePath } from '../../lib/catalog';
@@ -21,30 +20,52 @@ const hasLicenseText = skill.references.some(({ path }) => path === 'references/
 const install = { name: skill.name, version: skill.version, discoveryDigest: skill.discovery.digest, zipDigest: skill.downloadZip.digest, cliVersion: project.cliVersion, releaseOrigin: project.origin, preview };
 ---
 <Base title={skill.title} description={skill.description} active="catalog">
-  <a class="back-link" data-astro-prefetch href={sitePath('/')}>← 返回 Skill 广场</a>
-  <GlassSurface tone="hero" className="detail-heading">
-    <div><span class:list={['skill-icon', 'detail-icon', skill.category]}><Icon name={categoryIcons[skill.category]} /></span><p class="eyebrow">{categoryLabels[skill.category]} <span>/</span> {skill.name}</p><h1>{skill.title}</h1><p class="lead">{skill.description}</p><div class="detail-labels"><span class="pill">v{skill.version}</span><span class="pill">{reviewLabel}</span></div>
-      <div class="detail-install-context">
-        <p class="permission-summary"><Icon name="shield" /><span><strong>{permission.label}</strong> {permissionSummary}</span></p>
-        {skill.compatibility && <p class="permission-summary"><Icon name="terminal" /><span><strong>运行要求</strong> {skill.compatibility}。安装说明见 Skill 正文。</span></p>}
-        {skill.scripts.length > 0 && <p class="permission-summary"><Icon name="terminal" /><span><strong>安装包包含脚本</strong> 共 {skill.scripts.length} 个文件。安装不会执行，使用前请核对用途。</span></p>}
-        <div class="detail-jumps">{skill.readme && <a href="#skill-introduction">先读使用说明</a>}<a href="#install">前往安装 ↓</a></div>
+  <nav class="breadcrumb" aria-label="breadcrumb">
+    <a class="back-link" data-astro-prefetch href={sitePath('/')}>← 返回 Skill 广场</a>
+    <span aria-hidden="true">/</span>
+    <span>{skill.name}</span>
+  </nav>
+
+  <header class="detail-hero">
+    <div class="detail-title-row">
+      <span class="detail-icon" aria-hidden="true"><Icon name={categoryIcons[skill.category]} /></span>
+      <div class="detail-title-copy">
+        <div class="detail-title-line">
+          <h1>{skill.title}</h1>
+          <a class="button button-secondary detail-install-link" href="#install">前往安装 ↓</a>
+        </div>
+        <p class="detail-slug">@{skill.name}</p>
+        <div class="detail-badges">
+          <span><Icon name="shield" />{permission.label}</span>
+          <span>{reviewLabel}</span>
+          <span>{skill.license}</span>
+        </div>
       </div>
     </div>
-  </GlassSurface>
-  <InstallPanel client:load install={install} zipUrl={sitePath(skill.downloadZip.url)} markdown={skill.discovery.type === 'skill-md' ? skill.markdown : undefined} />
-  <div class="detail-grid">
-    <div class="detail-main">
-      {skill.readme && <GlassSurface className="reading-panel readme-panel"><section id="skill-introduction"><h2>Skill 介绍</h2><div class="prose" set:html={skill.readme.html} /></section></GlassSurface>}
-      {skill.example && <GlassSurface className="reading-panel"><section><h2>可以这样问</h2><blockquote>{skill.example}</blockquote></section></GlassSurface>}
-      <GlassSurface className="reading-panel"><section><h2>Skill 正文</h2><div class="prose" set:html={skill.bodyHtml} /></section></GlassSurface>
+    <p class="detail-description">{skill.description}</p>
+    <div class="detail-labels">
+      <span class="tag">{categoryLabels[skill.category]}</span>
+      {skill.compatibility && <span class="tag">{skill.compatibility}</span>}
+      <span class="tag">v{skill.version}</span>
     </div>
-    <div class="detail-side">
-      <GlassSurface className="reading-panel facts"><section><h2>来源与审核</h2><dl><dt>来源</dt><dd>{skill.provenance}</dd><dt>维护人</dt><dd>{skill.maintainer}</dd><dt>许可</dt><dd>{hasLicenseText ? <a href="#reference-license.txt" aria-label={`${skill.license}：查看许可证全文`}>{skill.license}</a> : skill.license}</dd><dt>审核</dt><dd>{skill.review ? (skill.review.pullRequest ? <a href={skill.review.pullRequest} rel="noopener noreferrer">{skill.review.reviewedAt} · 查看 PR</a> : <span title={skill.review.approval?.note}>{skill.review.reviewedAt} · 维护者自审</span>) : '尚无正式审核记录'}</dd><dt>权限披露</dt><dd>{permissionSummary}</dd></dl><details class="reference"><summary>分发摘要</summary><code>{skill.discovery.digest}</code><code>ZIP: {skill.downloadZip.digest}</code></details></section></GlassSurface>
-    </div>
-    {skill.references.length > 0 && (
-      <GlassSurface className="reading-panel reference-panel">
-        <section aria-labelledby="reference-title">
+    {skill.readme && <p class="detail-help-link"><a href="#skill-introduction">先读使用说明</a></p>}
+  </header>
+
+  <nav class="detail-tabs" aria-label="详情内容">
+    <a class="active" href="#overview">概述</a>
+    <a href="#install">安装</a>
+    <a href="#skill-body">Skill 正文</a>
+    <a href="#facts">来源与审核</a>
+    {skill.references.length > 0 && <a href="#references">参考资料</a>}
+  </nav>
+
+  <div class="detail-layout">
+    <article class="prose detail-content" id="overview">
+      {skill.readme && <section id="skill-introduction" class="readme-panel"><h2>Skill 介绍</h2><div set:html={skill.readme.html} /></section>}
+      {skill.example && <section class="example-block"><h2>可以这样问</h2><blockquote>{skill.example}</blockquote></section>}
+      <section id="skill-body"><h2>Skill 正文</h2><div set:html={skill.bodyHtml} /></section>
+      {skill.references.length > 0 && (
+        <section id="references" class="reference-panel" aria-labelledby="reference-title">
           <div class="reference-heading"><h2 id="reference-title">参考资料</h2><span>{skill.references.length} 个文件</span></div>
           <div class="reference-list">
             {skill.references.map(({ path, html, text }) => {
@@ -61,14 +82,35 @@ const install = { name: skill.name, version: skill.version, discoveryDigest: ski
                     <span class="reference-chevron" aria-hidden="true"></span>
                   </summary>
                   <div class="reference-body" id={`reference-${file}`}>
-                    {html !== null ? <div class="prose" set:html={html} /> : <pre>{text}</pre>}
+                    {html !== null ? <div class="prose reference-html" set:html={html} /> : <pre>{text}</pre>}
                   </div>
                 </details>
               );
             })}
           </div>
         </section>
-      </GlassSurface>
-    )}
+      )}
+    </article>
+
+    <aside class="detail-sidebar" id="install" aria-label="安装这个 Skill">
+      <section class="side-card side-card--tint permission-card" aria-labelledby="requirements-title">
+        <h2 id="requirements-title">权限与运行要求</h2>
+        <p><strong>{permission.label}</strong> {permissionSummary}</p>
+        {skill.compatibility && <p><strong>运行要求</strong> {skill.compatibility}。安装说明见 Skill 正文。</p>}
+        {skill.scripts.length > 0 && <p><strong>安装包包含脚本</strong> 共 {skill.scripts.length} 个文件。安装不会执行，使用前请核对用途。</p>}
+      </section>
+      <InstallPanel client:load install={install} zipUrl={sitePath(skill.downloadZip.url)} markdown={skill.discovery.type === 'skill-md' ? skill.markdown : undefined} />
+      <section class="side-card facts" id="facts" aria-labelledby="facts-title">
+        <h2 id="facts-title">来源与审核</h2>
+        <dl>
+          <dt>来源</dt><dd>{skill.provenance}</dd>
+          <dt>维护人</dt><dd>{skill.maintainer}</dd>
+          <dt>许可</dt><dd>{hasLicenseText ? <a href="#reference-license.txt" aria-label={`${skill.license}：查看许可证全文`}>{skill.license}</a> : skill.license}</dd>
+          <dt>审核</dt><dd>{skill.review ? (skill.review.pullRequest ? <a href={skill.review.pullRequest} rel="noopener noreferrer">{skill.review.reviewedAt} · 查看 PR</a> : <span title={skill.review.approval?.note}>{skill.review.reviewedAt} · 维护者自审</span>) : '尚无正式审核记录'}</dd>
+          <dt>权限</dt><dd>{permissionSummary}</dd>
+        </dl>
+        <details class="reference"><summary>分发摘要</summary><code>{skill.discovery.digest}</code><code>ZIP: {skill.downloadZip.digest}</code></details>
+      </section>
+    </aside>
   </div>
 </Base>
